@@ -1,0 +1,15 @@
+id: TC-013
+title: Welcome coupon is accepted
+platforms: [web]
+tags: [checkout, regression]
+preconditions: Logged in as the test user, cart has 1 item
+steps:
+  - Log in as the test user
+  - Open /product.html?id=5
+  - Click "Add to cart"
+  - Open /cart.html
+  - Enter coupon "WELCOME" into Coupon
+  - Click "Apply"
+expect:
+  - A success message "Coupon applied" is shown
+  - No error message "Something went wrong" is shown

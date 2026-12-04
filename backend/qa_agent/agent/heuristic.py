@@ -82,8 +82,8 @@ class HeuristicLLM:
         self.rejected: set[tuple[str, str]] = set()
         self.pending_submit: dict[str, str] = {}  # fingerprint -> element key of the last typed field
         self.typed_this_visit: dict[str, set[str]] = {}
-        self.item_plan: dict[int, list[dict[str, Any]]] = {}
-        self.item_pos: dict[int, int] = {}
+        self.item_plan: dict[str, list[dict[str, Any]]] = {}
+        self.item_pos: dict[str, int] = {}
         self.requests = 0
 
     async def complete(self, req: LLMRequest) -> LLMResponse:
@@ -353,11 +353,12 @@ class HeuristicLLM:
                     input={"step_index": cur, "status": "passed" if ok else "failed", "evidence": evidence},
                 )
             )
-        if cur not in self.item_plan:
-            self.item_plan[cur] = self._plan(item["text"], ctx)
-            self.item_pos[cur] = 0
-        plan = self.item_plan[cur]
-        pos = self.item_pos[cur]
+        key = f"{ctx.get('test_case')}:{cur}"
+        if key not in self.item_plan:
+            self.item_plan[key] = self._plan(item["text"], ctx)
+            self.item_pos[key] = 0
+        plan = self.item_plan[key]
+        pos = self.item_pos[key]
         recent = ctx.get("recent") or []
         if pos > 0 and recent and not recent[-1].get("ok") and recent[-1].get("checklist_item") == cur:
             return _resp(
@@ -379,12 +380,12 @@ class HeuristicLLM:
                 )
             )
         sub = plan[pos]
-        self.item_pos[cur] = pos + 1
+        self.item_pos[key] = pos + 1
         if sub["op"] == "login":
-            r = self._login(ctx, tree, "__scripted__" + str(cur))
-            self.empty_submitted.add("__scripted__" + str(cur))
+            self.empty_submitted.add("__scripted__" + key)  # no validation probing in scripted mode
+            r = self._login(ctx, tree, "__scripted__" + key)
             if r is not None:
-                self.item_pos[cur] = pos  # repeat until the login form is gone
+                self.item_pos[key] = pos  # repeat until the login form is gone
                 return r
             return self._scripted(ctx)
         if sub["op"] == "navigate":
@@ -454,9 +455,6 @@ class HeuristicLLM:
             low = p.lower()
             if not p:
                 continue
-            if re.search(r"\b(log ?in|sign ?in)\b", low) and "click" not in low and "tap" not in low:
-                plan.append({"op": "login"})
-                continue
             m = re.search(
                 r"(?:open|go to|navigate to|visit)\s+(?:the\s+)?(?:url\s+)?\"?((?:https?://|/)\S+?)\"?$",
                 p,
@@ -464,6 +462,13 @@ class HeuristicLLM:
             )
             if m:
                 plan.append({"op": "navigate", "url": m.group(1)})
+                continue
+            if (
+                re.search(r"(?<![/\w])(log ?in|sign ?in)\b(?!\.)", low)
+                and "click" not in low
+                and "tap" not in low
+            ):
+                plan.append({"op": "login"})
                 continue
             m = re.search(
                 r"(?:enter|type|fill in|input)\s+(?:(.+?)\s+)?\"([^\"]*)\"(?:\s+(?:in|into)\s+(?:the\s+)?(.+?))?(?:\s+field|\s+box)?$",
@@ -504,12 +509,13 @@ class HeuristicLLM:
         return plan
 
     def _check_expectation(self, text: str, tree: list[UIElement], ctx: dict[str, Any]) -> tuple[bool, str]:
-        screen_text = " | ".join(
+        screen_text = " ".join(
             " ".join(filter(None, [e.label, e.text, e.value or ""])) for e in iter_elements(tree)
         )
         quoted = re.findall(r"\"([^\"]+)\"", text)
         if quoted:
-            missing = [q for q in quoted if q.lower() not in screen_text.lower()]
+            low_screen = screen_text.lower()
+            missing = [q for q in quoted if not re.search(r"(?<!\w)" + re.escape(q.lower()), low_screen)]
             negate = bool(re.search(r"\b(no|not|never|without)\b", text.lower()))
             if negate:
                 ok = len(missing) == len(quoted)

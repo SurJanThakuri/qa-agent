@@ -1,0 +1,13 @@
+id: TC-001
+title: Log in with the demo account
+platforms: [web]
+tags: [auth, smoke]
+preconditions: Logged out
+steps:
+  - Open /login.html
+  - Enter "{{env:QA_DEMO_USER}}" into Email
+  - Enter "{{env:QA_DEMO_PASSWORD}}" into Password
+  - Click "Sign in"
+expect:
+  - The "Products" heading is shown
+  - The header shows a "Cart" link

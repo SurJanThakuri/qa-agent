@@ -221,6 +221,7 @@ class AgentSession:
         self.current_test_case: str | None = None
         self.current_item: int | None = None
         self._pending_reset = False
+        self.current_shot: str | None = None
         (cfg.run_dir / "steps").mkdir(parents=True, exist_ok=True)
 
     # ---------------------------------------------------------------- events
@@ -636,6 +637,7 @@ class AgentSession:
                 describe_action(self.last_action, self.prev_obs.tree),
             )
         shot_rel = self._save_observation(step_no, obs)
+        self.current_shot = shot_rel
         hits = await self._run_oracles(obs, is_new, step_no, shot_rel)
         if self._pending_reset:
             self._pending_reset = False

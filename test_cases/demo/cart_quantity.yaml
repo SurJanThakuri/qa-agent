@@ -1,0 +1,14 @@
+id: TC-020
+title: Changing the quantity updates the order total
+platforms: [web]
+tags: [cart, regression]
+preconditions: Logged in as the test user
+steps:
+  - Log in as the test user
+  - Open /product.html?id=1
+  - Click "Add to cart"
+  - Open /cart.html
+  - Set Quantity for Classic Tee to "2"
+expect:
+  - The subtotal shows "$38.00"
+  - 'The total shows "Total: $38.00"'

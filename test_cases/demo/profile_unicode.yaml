@@ -1,0 +1,12 @@
+id: TC-030
+title: Profile accepts a name with emoji
+platforms: [web, android]
+tags: [profile, i18n]
+preconditions: Logged in as the test user
+steps:
+  - Log in as the test user
+  - Open /profile.html
+  - Enter "Ana 🚀" into Display name
+  - Click "Save profile"
+expect:
+  - The confirmation "Profile saved." is shown

@@ -1,0 +1,10 @@
+suites:
+  - name: smoke
+    description: Fast checks for every build
+    tags: [smoke]
+  - name: checkout
+    description: Cart, coupons and checkout
+    tags: [checkout, cart]
+  - name: full-demo
+    description: Every demo case
+    case_ids: [TC-001, TC-012, TC-013, TC-020, TC-030]

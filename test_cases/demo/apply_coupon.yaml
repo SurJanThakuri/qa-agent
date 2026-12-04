@@ -1,0 +1,16 @@
+id: TC-012
+title: Apply coupon at checkout
+platforms: [web]
+tags: [checkout, smoke]
+preconditions: Logged in as the test user, cart has 1 item
+steps:
+  - Log in as the test user
+  - Open /product.html?id=1
+  - Click "Add to cart"
+  - Open /cart.html
+  - Enter coupon "SAVE10" into Coupon
+  - Click "Apply"
+expect:
+  - A success message "Coupon applied" is shown
+  - The total shows "$17.10" (10% off $19.00)
+explore_after: 6

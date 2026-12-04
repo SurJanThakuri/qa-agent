@@ -34,12 +34,12 @@ Re-read this file, `DECISIONS.md` and `SPEC.md` after any restart, then continue
 - [x] Commit
 
 ## Phase 4: Scripted mode
-- [ ] YAML schema + validation
-- [ ] Scripted runner with per-step results, suites/tags
-- [ ] `explore_after` hybrid
-- [ ] Example test cases in `test_cases/demo/`
-- [ ] Tests
-- [ ] Commit
+- [x] YAML schema + validation
+- [x] Scripted runner with per-step results, suites/tags
+- [x] `explore_after` hybrid
+- [x] Example test cases in `test_cases/demo/`
+- [x] Tests
+- [x] Commit
 
 ## Phase 5: Backend API, DB, CLI
 - [ ] SQLAlchemy models (users, apps, runs, steps, findings, test_cases, suites, reports, app_maps)
