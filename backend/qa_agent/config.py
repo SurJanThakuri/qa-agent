@@ -87,6 +87,61 @@ def get_settings() -> Settings:
     s = Settings()
     s.data_dir.mkdir(parents=True, exist_ok=True)
     s.runs_dir.mkdir(parents=True, exist_ok=True)
+    _apply_overrides(s)
+    return s
+
+
+# Settings that can be changed from the dashboard; persisted in <data_dir>/settings.json (env stays the default).
+OVERRIDABLE = (
+    "model",
+    "effort",
+    "llm",
+    "default_max_steps",
+    "default_max_minutes",
+    "default_max_cost_usd",
+    "fail_on_severity",
+    "theme",
+)
+
+
+def _overrides_path(s: Settings) -> Path:
+    return s.data_dir / "settings.json"
+
+
+def _apply_overrides(s: Settings) -> None:
+    import json
+
+    p = _overrides_path(s)
+    if not p.exists():
+        return
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    update_settings(data, persist=False, settings=s)
+
+
+def update_settings(
+    changes: dict[str, object], persist: bool = True, settings: Settings | None = None
+) -> Settings:
+    """Validate and apply dashboard overrides (unknown keys are ignored)."""
+    import json
+
+    s = settings or get_settings()
+    clean = {k: v for k, v in changes.items() if k in OVERRIDABLE and v is not None}
+    merged = Settings.model_validate({**s.model_dump(), **clean})
+    for k in clean:
+        setattr(s, k, getattr(merged, k))
+    if persist:
+        p = _overrides_path(s)
+        current: dict[str, object] = {}
+        if p.exists():
+            try:
+                current = json.loads(p.read_text(encoding="utf-8"))
+            except ValueError:
+                current = {}
+        current.update({k: getattr(s, k) for k in clean})
+        p.write_text(json.dumps(current, indent=2), encoding="utf-8")
     return s
 
 

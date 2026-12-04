@@ -1,0 +1,25 @@
+# Dashboard + API (port 8000) and the demo shop (port 8765).
+#   docker compose up --build   →  http://localhost:8000
+# Inside the container network the demo shop is http://demo:8765 — use that as the app's base URL.
+services:
+  qa-agent:
+    build: .
+    ports: ["8000:8000"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      QA_AGENT_DATA_DIR: /data
+      QA_AGENT_RUNS_DIR: /data/runs
+    volumes:
+      - qa-data:/data
+    depends_on: [demo]
+
+  demo:
+    build: .
+    working_dir: /app
+    command: ["uv", "run", "--project", "backend", "--no-dev", "python", "demo-apps/buggy-shop-web/server.py", "--host", "0.0.0.0", "--port", "8765"]
+    ports: ["8765:8765"]
+
+volumes:
+  qa-data:

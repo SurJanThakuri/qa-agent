@@ -42,13 +42,13 @@ Re-read this file, `DECISIONS.md` and `SPEC.md` after any restart, then continue
 - [x] Commit
 
 ## Phase 5: Backend API, DB, CLI
-- [ ] SQLAlchemy models (users, apps, runs, steps, findings, test_cases, suites, reports, app_maps)
-- [ ] Alembic migrations
-- [ ] REST routers + WebSocket live stream
-- [ ] Background runner with concurrency limit
-- [ ] CLI (apps, run, report, findings, serve, doctor) + CI exit codes
-- [ ] Tests
-- [ ] Commit
+- [x] SQLAlchemy models (users, apps, runs, steps, findings, test_cases, suites, reports, app_maps)
+- [x] Alembic migrations
+- [x] REST routers + WebSocket live stream
+- [x] Background runner with concurrency limit
+- [x] CLI (apps, run, report, findings, serve, doctor) + CI exit codes
+- [x] Tests
+- [x] Commit
 
 ## Phase 6: Dashboard
 - [ ] Vite + React + TS + Tailwind + shadcn-style components, TanStack Query, Router
@@ -58,10 +58,10 @@ Re-read this file, `DECISIONS.md` and `SPEC.md` after any restart, then continue
 - [ ] Commit
 
 ## Phase 7: Reports and exports
-- [ ] QA Bug, Test Execution, Accessibility Audit, Release Readiness reports
-- [ ] HTML (self-contained), Markdown, PDF
-- [ ] Exporters: Markdown bug report, GitHub Issues; Jira/Linear/Slack stubs
-- [ ] Tests
+- [x] QA Bug, Test Execution, Accessibility Audit, Release Readiness reports
+- [x] HTML (self-contained), Markdown, PDF
+- [x] Exporters: Markdown bug report, GitHub Issues; Jira/Linear/Slack stubs
+- [x] Tests
 - [ ] Commit
 
 ## Phase 8: Hardening + benchmark

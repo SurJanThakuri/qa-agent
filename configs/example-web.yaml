@@ -1,0 +1,41 @@
+# Example web app config — points at the bundled demo shop (make demo → http://127.0.0.1:8765).
+# Add with:  cd backend && uv run qa apps add --file ../configs/example-web.yaml
+name: Buggy Shop (demo)
+description: Deliberately buggy demo shop used as the QA Agent benchmark.
+platforms: [web]
+
+web:
+  base_url: http://127.0.0.1:8765
+  start_path: /login.html
+  # The agent never navigates outside these hosts (the base URL host is always allowed).
+  allowed_hosts: ["127.0.0.1:8765"]
+  viewport: { width: 1280, height: 800 }
+  browser: chromium
+  stability_quiet_ms: 350      # DOM must be quiet this long before a screenshot
+  stability_timeout_ms: 3000   # …but never wait longer than this
+
+# Credentials are referenced by env-var NAME, never stored. Put the values in .env:
+#   QA_DEMO_USER=test@shop.dev
+#   QA_DEMO_PASSWORD=password123
+test_accounts:
+  - name: shopper
+    username_env: QA_DEMO_USER
+    password_env: QA_DEMO_PASSWORD
+    description: Regular customer account
+
+# Destructive-action guard. mode: ask (pause for approval in the dashboard; skipped in --headless CI),
+# skip (never do it), allow (no guard — only for disposable staging environments).
+destructive:
+  mode: ask
+  # The demo shop is a throwaway environment, so placing orders is fine; deleting is not.
+  keywords: [delete, deactivate, unsubscribe, transfer]
+  approval_timeout_s: 300
+
+budgets:
+  max_steps: 60
+  max_minutes: 15
+  max_cost_usd: 2.0
+
+app_version: demo-1.0
+notes: |
+  Demo coupon SAVE10 gives 10% off. Orders are fake.

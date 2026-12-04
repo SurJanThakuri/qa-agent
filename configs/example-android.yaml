@@ -1,0 +1,29 @@
+# Example Android app config. Needs a running emulator + Appium server (see README → Android setup).
+# Add with:  cd backend && uv run qa apps add --file ../configs/example-android.yaml
+name: Shop (Android)
+description: Android build of the shop, tested on an emulator via Appium + UIAutomator2.
+platforms: [android]
+
+android:
+  apk_path: ./apps/shop-debug.apk     # installed on session start (omit if already installed)
+  package: com.example.shop           # the agent stays inside this package
+  activity: .MainActivity             # launch activity
+  device_name: emulator-5554          # `adb devices`
+  platform_version: "14"
+  appium_url: http://127.0.0.1:4723   # default from QA_AGENT_APPIUM_URL
+  no_reset: false                     # false = clear app data at session start
+  slow_transition_ms: 2500            # transitions slower than this are reported
+
+test_accounts:
+  - name: shopper
+    username_env: QA_ANDROID_USER
+    password_env: QA_ANDROID_PASSWORD
+
+destructive:
+  mode: ask
+  keywords: [delete, pay, purchase, buy now, confirm order, place order, transfer, unsubscribe, deactivate]
+
+budgets:
+  max_steps: 60
+  max_minutes: 20
+  max_cost_usd: 2.0

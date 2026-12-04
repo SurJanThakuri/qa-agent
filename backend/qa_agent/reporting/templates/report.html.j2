@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} · {{ d.run.app_name }} · run {{ d.run.id }}</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #0f172a; --muted: #64748b; --line: #e2e8f0; --soft: #f8fafc; --accent: #4f46e5;
+    --critical: #dc2626; --major: #ea580c; --minor: #ca8a04; --trivial: #64748b;
+    --pass: #16a34a; --fail: #dc2626; --blocked: #ca8a04; --error: #7c3aed;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not(.print) { --bg: #0b0f19; --fg: #e2e8f0; --muted: #94a3b8; --line: #1e293b; --soft: #111827; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.55 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 40px 32px 64px; }
+  header.cover { border-bottom: 1px solid var(--line); padding-bottom: 20px; margin-bottom: 28px; }
+  .eyebrow { text-transform: uppercase; letter-spacing: .08em; font-size: 11px; color: var(--muted); font-weight: 600; }
+  h1 { font-size: 28px; margin: 6px 0 4px; letter-spacing: -.01em; }
+  h2 { font-size: 18px; margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  h3 { font-size: 15px; margin: 0; }
+  .meta { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .stat { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--soft); }
+  .stat .v { font-size: 22px; font-weight: 700; }
+  .stat .l { font-size: 12px; color: var(--muted); }
+  ul.summary li { margin: 4px 0; }
+  .badge { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 11px; font-weight: 600; color: #fff; text-transform: uppercase; letter-spacing: .03em; vertical-align: middle; }
+  .sev-critical { background: var(--critical); } .sev-major { background: var(--major); } .sev-minor { background: var(--minor); } .sev-trivial { background: var(--trivial); }
+  .st-passed { background: var(--pass); } .st-failed { background: var(--fail); } .st-blocked { background: var(--blocked); } .st-error, .st-pending { background: var(--error); }
+  .tag { display: inline-block; border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; font-size: 11px; color: var(--muted); margin-right: 4px; }
+  .finding { border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 12px 0; break-inside: avoid; page-break-inside: avoid; }
+  .finding.critical { border-left-color: var(--critical); } .finding.major { border-left-color: var(--major); } .finding.minor { border-left-color: var(--minor); } .finding.trivial { border-left-color: var(--trivial); }
+  .finding .head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .finding p { margin: 8px 0; }
+  .ea { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
+  .ea div { background: var(--soft); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+  .ea b { display: block; font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: .05em; }
+  ol.repro { margin: 6px 0 6px 18px; padding: 0; font-size: 13px; }
+  pre { background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 10px; font-size: 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
+  img.shot { max-width: 100%; max-height: 360px; border: 1px solid var(--line); border-radius: 8px; display: block; margin-top: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 8px 6px; vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .verdict { border-radius: 14px; padding: 20px 22px; color: #fff; margin: 8px 0 18px; }
+  .verdict.go { background: var(--pass); } .verdict.no-go { background: var(--fail); } .verdict.go-with-risks { background: var(--major); }
+  .verdict .big { font-size: 30px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  footer { margin-top: 48px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .banner { background: #fef3c7; color: #78350f; border-radius: 8px; padding: 8px 12px; font-size: 12px; margin-bottom: 18px; }
+  @media print {
+    body { font-size: 12px; } .wrap { padding: 0; max-width: none; }
+    h2 { break-after: avoid; } .finding, .stat, tr { break-inside: avoid; }
+    a { color: inherit; text-decoration: none; }
+  }
+  @page { size: A4; margin: 16mm 14mm; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="cover">
+    <div class="eyebrow">QA Agent · {{ title }}</div>
+    <h1>{{ d.run.app_name }}</h1>
+    <div class="meta">
+      <span>Run <b>{{ d.run.id }}</b></span>
+      <span>{{ d.run.platform }} · {{ d.run.mode }}</span>
+      <span>Status: {{ d.run.status }}</span>
+      <span>{{ fmt_time(d.run.created_at) }}</span>
+      <span>Generated {{ fmt_time(d.generated_at) }}</span>
+    </div>
+  </header>
+  <div class="banner">Generated against a staging/test environment with test accounts. Findings marked "llm-judgment" are model assessments; deterministic findings come from automated detectors.</div>
+
+{% if rtype == "release" %}
+  {% set v = d.release_verdict() %}
+  <div class="verdict {{ v.verdict }}">
+    <div class="small">Recommendation</div>
+    <div class="big">{{ v.verdict | replace("-", " ") }}</div>
+  </div>
+  <h2>Reasoning</h2>
+  <ul>{% for r in v.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+  {% if v.risks %}<h2>Risks</h2><ul>{% for r in v.risks %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
+  <h2>Blocking issues ({{ v.blocking | length }})</h2>
+  {% if not v.blocking %}<p class="muted">None.</p>{% endif %}
+  {% for f in v.blocking %}{{ finding_card(f, False) }}{% endfor %}
+{% endif %}
+
+  <h2>Executive summary</h2>
+  <ul class="summary">{% for b in d.executive_summary() %}<li>{{ b }}</li>{% endfor %}</ul>
+  <div class="grid">
+    {% set c = d.counts() %}
+    {% for s in ["critical", "major", "minor", "trivial"] %}
+    <div class="stat"><div class="v" style="color: var(--{{ s }})">{{ c[s] }}</div><div class="l">{{ s }}</div></div>
+    {% endfor %}
+    <div class="stat"><div class="v">{{ d.screens | length }}</div><div class="l">screens visited</div></div>
+    <div class="stat"><div class="v">{{ (d.run.stats or {}).get("steps", d.steps | length) }}</div><div class="l">steps</div></div>
+    <div class="stat"><div class="v">{{ "%.1f" | format(d.duration_min) }}m</div><div class="l">duration</div></div>
+  </div>
+
+  <h2>Scope &amp; environment</h2>
+  <table>
+    <tr><th style="width:180px">Charter</th><td>{{ d.run.charter or ("Scripted test cases: " ~ (d.run.test_case_ids | join(", "))) or "Default exploratory charter" }}</td></tr>
+    {% if d.run.persona %}<tr><th>Persona</th><td>{{ d.run.persona }}</td></tr>{% endif %}
+    {% for k, v in (d.run.environment or {}).items() %}{% if v %}<tr><th>{{ k | replace("_", " ") }}</th><td>{{ v }}</td></tr>{% endif %}{% endfor %}
+    <tr><th>Model</th><td>{{ d.run.model or d.run.llm }}</td></tr>
+    <tr><th>Budget</th><td>{{ (d.run.stats or {}).get("steps", 0) }}/{{ (d.run.stats or {}).get("max_steps", "?") }} steps · ${{ "%.2f" | format((d.run.stats or {}).get("cost_usd", 0) or 0) }} of ${{ (d.run.stats or {}).get("max_cost_usd", "?") }} · stop: {{ d.run.stop_reason or "-" }}</td></tr>
+    <tr><th>Screens</th><td>{{ d.screens | join(" · ") or "-" }}</td></tr>
+    {% if d.dismissed %}<tr><th>Dismissed</th><td>{{ d.dismissed }} finding(s) dismissed as false positives are excluded.</td></tr>{% endif %}
+  </table>
+
+{% if rtype in ("execution", "release") or (rtype == "bug" and d.case_results) %}
+  <h2>Test execution</h2>
+  {% set cc = d.case_counts() %}
+  <div class="grid">
+    {% for s in ["passed", "failed", "blocked", "error"] %}
+    <div class="stat"><div class="v">{{ cc[s] }}</div><div class="l">{{ s }}</div></div>
+    {% endfor %}
+  </div>
+  {% if not d.case_results %}<p class="muted">This run had no scripted test cases.</p>{% endif %}
+  {% if d.case_results %}
+  <table style="margin-top:12px">
+    <tr><th>Case</th><th>Title</th><th>Status</th><th>Items</th><th>Duration</th></tr>
+    {% for c in d.case_results %}
+    <tr><td>{{ c.case_id }}</td><td>{{ c.title }}</td><td><span class="badge st-{{ c.status }}">{{ c.status }}</span></td>
+      <td>{{ c["items"] | selectattr("status", "equalto", "passed") | list | length }}/{{ c["items"] | length }} passed</td><td>{{ "%.0f" | format(c.duration_s or 0) }}s</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+  {% if rtype == "execution" %}
+    {% for c in d.case_results %}
+    <h2>{{ c.case_id }} · {{ c.title }} <span class="badge st-{{ c.status }}">{{ c.status }}</span></h2>
+    <table>
+      <tr><th style="width:40px">#</th><th>Step / expectation</th><th style="width:90px">Result</th><th>Evidence</th></tr>
+      {% for it in c["items"] %}
+      <tr><td>{{ it.index }}</td><td>{{ "Expect: " if it.kind == "expect" else "" }}{{ it.text }}</td>
+        <td><span class="badge st-{{ it.status }}">{{ it.status }}</span></td>
+        <td>{{ it.evidence }}{% if it.status in ("failed", "error") and it.screenshot %}{{ img(it.screenshot) }}{% endif %}</td></tr>
+      {% endfor %}
+    </table>
+    {% if c.error %}<p class="muted">Error: {{ c.error }}</p>{% endif %}
+    {% endfor %}
+  {% endif %}
+{% endif %}
+
+{% if rtype == "bug" %}
+  {% set groups = d.by_severity() %}
+  {% for s in ["critical", "major", "minor", "trivial"] %}{% if groups[s] %}
+  <h2>{{ s | capitalize }} ({{ groups[s] | length }})</h2>
+  {% for f in groups[s] %}{{ finding_card(f, True) }}{% endfor %}
+  {% endif %}{% endfor %}
+  {% if not d.findings %}<h2>Findings</h2><p class="muted">No findings.</p>{% endif %}
+  {% if d.review_findings %}
+  <h2>Needs human review ({{ d.review_findings | length }})</h2>
+  <p class="muted small">Low-confidence model judgments. Confirm or dismiss them in the dashboard; dismissed ones are not reported again for this app.</p>
+  {% for f in d.review_findings %}{{ finding_card(f, True) }}{% endfor %}
+  {% endif %}
+{% endif %}
+
+{% if rtype == "a11y" %}
+  {% set groups = d.wcag_groups() %}
+  <h2>Accessibility findings by WCAG criterion</h2>
+  {% if not groups %}<p class="muted">No accessibility violations were detected on the visited screens. Automated checks catch roughly a third of WCAG issues; manual review is still recommended.</p>{% endif %}
+  <table>
+    <tr><th style="width:90px">Criterion</th><th>Name</th><th style="width:90px">Issues</th></tr>
+    {% for crit, name, fs in groups %}<tr><td>{{ crit if crit != "unmapped" else "—" }}</td><td>{{ name }}</td><td>{{ fs | length }}</td></tr>{% endfor %}
+  </table>
+  {% for crit, name, fs in groups %}
+  <h2>{{ ("WCAG " ~ crit) if crit != "unmapped" else "Best practice" }} {{ name }}</h2>
+  {% for f in fs %}{{ finding_card(f, False) }}{% endfor %}
+  {% endfor %}
+{% endif %}
+
+  <footer>Generated by QA Agent {{ version }} · run {{ d.run.id }} · {{ d.findings | length }} findings · use against staging/test environments with test accounts only.</footer>
+</div>
+</body>
+</html>
