@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product · Buggy Shop</title><link rel="stylesheet" href="/shop.css"><script src="/shop.js"></script></head>
+<body>
+<main>
+  <div id="product"><span class="spinner"></span></div>
+</main>
+<script>
+Shop.layout(); Shop.requireLogin();
+const id = Number(new URLSearchParams(location.search).get("id") || 1);
+fetch(`/api/products/${id}`).then(r => r.json()).then(p => {
+  if (p.error) { document.getElementById("product").innerHTML = `<h1>Product not found</h1><a href="/products.html">Back to products</a>`; return; }
+  document.getElementById("product").innerHTML = `
+    <h1>${p.name}</h1>
+    <img src="${p.image}" alt="${p.name}" width="320" height="200" style="border-radius:8px;object-fit:cover">
+    <p class="price">${Shop.money(p.price)}</p>
+    <div style="display:flex;gap:10px;align-items:center;margin:14px 0">
+      <label for="qty">Quantity</label>
+      <input id="qty" type="number" value="1" style="width:80px">
+      <button id="add">Add to cart</button>
+      <button id="save-later" class="secondary">Save for later</button>
+    </div>
+    <div id="added" class="success" role="status"></div>
+    <p><a href="/products.html">← Back to products</a></p>
+    <h2 style="font-size:18px">Reviews</h2><div id="reviews"></div>`;
+  document.getElementById("add").addEventListener("click", () => {
+    const qty = Number(document.getElementById("qty").value);
+    const cart = Shop.cart();
+    const line = cart.find(i => i.id === p.id);
+    if (line) line.qty += qty; else cart.push({ id: p.id, name: p.name, price: p.price, qty });
+    Shop.saveCart(cart);
+    document.getElementById("added").textContent = "Added to cart.";
+  });
+  // BUG-06: "Save for later" has no handler at all — it does nothing
+  document.getElementById("save-later").addEventListener("click", () => {});
+  // BUG-04: API omits reviews -> TypeError: Cannot read properties of undefined (reading 'length')
+  document.getElementById("reviews").textContent = p.reviews.length ? `${p.reviews.length} reviews` : "No reviews yet";
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Products · Buggy Shop</title><link rel="stylesheet" href="/shop.css"><script src="/shop.js"></script></head>
+<body>
+<main>
+  <h1>Products</h1>
+  <div id="grid" class="grid"></div>
+  <h2 style="font-size:18px;margin-top:32px">Recommended for you</h2>
+  <div id="recs"><span class="spinner" role="progressbar" aria-label="Loading recommendations"></span> Loading recommendations…</div>
+</main>
+<script>
+Shop.layout(); Shop.requireLogin();
+fetch("/api/products").then(r => r.json()).then(items => {
+  document.getElementById("grid").innerHTML = items.map(p => `
+    <div class="card">
+      <a href="/product.html?id=${p.id}"><img src="${p.image}" alt="${p.name}"></a>
+      <div class="name"><a href="/product.html?id=${p.id}">${p.name}</a></div>
+      <div class="price">${Shop.money(p.price)}</div>
+    </div>`).join("");
+});
+// BUG-03: this endpoint takes ~8 seconds; the spinner just sits there
+fetch("/api/recommendations").then(r => r.json()).then(items => {
+  document.getElementById("recs").innerHTML = items.map(p => `<a href="/product.html?id=${p.id}">${p.name}</a>`).join(" · ");
+});
+</script>
+</body>
+</html>

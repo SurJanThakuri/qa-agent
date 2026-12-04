@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Buggy Shop</title><link rel="stylesheet" href="/shop.css"><script src="/shop.js"></script></head>
+<body>
+<main>
+  <h1>Sign in</h1>
+  <form id="login-form" novalidate>
+    <div class="row"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="username"></div>
+    <div class="row"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password"></div>
+    <div id="msg" class="error" role="alert"></div>
+    <button type="submit">Sign in</button>
+  </form>
+  <p style="color:#475569;font-size:13px">Demo account: test@shop.dev / password123</p>
+</main>
+<script>
+document.getElementById("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const msg = document.getElementById("msg");
+  msg.textContent = "";
+  if (!email) { msg.textContent = "Please enter your email address."; return; }
+  // BUG-01: empty password shows the wrong validation message
+  if (!password) { msg.textContent = "Please enter a valid email address."; return; }
+  const res = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
+  const data = await res.json();
+  if (data.ok) { localStorage.setItem("user", JSON.stringify(data.user)); location.href = "/products.html"; }
+  else { msg.textContent = data.error; }
+});
+</script>
+</body>
+</html>

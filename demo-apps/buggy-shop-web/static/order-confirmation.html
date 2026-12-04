@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order placed</title><link rel="stylesheet" href="/shop.css"></head>
+<body>
+<!-- BUG-11: dead end — no header, no links, no buttons. The user is stuck here. -->
+<main>
+  <h1>Thank you!</h1>
+  <p id="order-text">Your order has been placed.</p>
+</main>
+<script>
+const id = new URLSearchParams(location.search).get("id");
+if (id) document.getElementById("order-text").textContent = `Your order #${id} has been placed.`;
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout · Buggy Shop</title><link rel="stylesheet" href="/shop.css"><script src="/shop.js"></script></head>
+<body>
+<main>
+  <h1>Checkout</h1>
+  <form id="checkout" novalidate>
+    <div class="row"><label for="fullname">Full name</label><input id="fullname"></div>
+    <div class="row"><label for="address">Address</label><input id="address"></div>
+    <div class="row"><label for="zip">ZIP code</label><input id="zip"></div>
+    <button type="submit">Place order</button>
+  </form>
+  <p><a href="/cart.html">← Back to cart</a></p>
+</main>
+<script>
+Shop.layout(); Shop.requireLogin();
+document.getElementById("checkout").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const body = { name: fullname.value, address: address.value, zip: zip.value, items: Shop.cart() };
+  // BUG-10: no error handling — a 400 (empty ZIP) causes an uncaught TypeError and nothing happens on screen
+  fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .then(r => r.json())
+    .then(data => {
+      const id = data.order.id;
+      Shop.saveCart([]);
+      location.href = `/order-confirmation.html?id=${id}`;
+    });
+});
+</script>
+</body>
+</html>

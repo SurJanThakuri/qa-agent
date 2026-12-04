@@ -1,0 +1,17 @@
+[
+  {"id": "BUG-01", "title": "Wrong validation message for empty password", "keywords": ["validation", "password", "valid email", "wrong message", "misleading"]},
+  {"id": "BUG-02", "title": "Long product name overflows card", "keywords": ["overflow", "truncat", "long name", "spill", "keyboard"]},
+  {"id": "BUG-03", "title": "Slow recommendations endpoint / stuck spinner", "keywords": ["recommendation", "slow", "stuck", "spinner", "loading"]},
+  {"id": "BUG-04", "title": "Console TypeError on product page", "keywords": ["reading 'length'", "typeerror", "reviews"], "url": "product.html"},
+  {"id": "BUG-05", "title": "Broken image for Wireless Mouse", "keywords": ["mouse-missing", "broken image", "image failed", "image"]},
+  {"id": "BUG-06", "title": "Save for later does nothing", "keywords": ["save for later", "no effect", "does nothing", "no visible"]},
+  {"id": "BUG-07", "title": "Negative quantity accepted", "keywords": ["negative", "-$", "quantity"]},
+  {"id": "BUG-08", "title": "Total not updated after quantity change", "keywords": ["total", "not update", "stale", "recalculat", "mismatch"]},
+  {"id": "BUG-09", "title": "Coupon WELCOME returns 500", "keywords": ["/api/coupon", "welcome", "coupon"]},
+  {"id": "BUG-10", "title": "Checkout with empty ZIP: 400 + uncaught error", "keywords": ["/api/orders", "reading 'id'", "zip", "place order"]},
+  {"id": "BUG-11", "title": "Order confirmation is a dead end", "keywords": ["dead end", "no navigation", "order-confirmation", "stuck"]},
+  {"id": "BUG-12", "title": "Phone input has no label", "keywords": ["label", "phone", "#phone"]},
+  {"id": "BUG-13", "title": "Emoji in profile name -> 500", "keywords": ["/api/profile", "emoji", "error 500", "undefined"]},
+  {"id": "BUG-14", "title": "Low contrast footer", "keywords": ["contrast"]},
+  {"id": "BUG-15", "title": "Terms link 404", "keywords": ["terms", "/terms.html", "broken link"]}
+]
