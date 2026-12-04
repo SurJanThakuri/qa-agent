@@ -13,13 +13,13 @@ Re-read this file, `DECISIONS.md` and `SPEC.md` after any restart, then continue
 - [x] Commit
 
 ## Phase 2: Drivers
-- [ ] `Driver` protocol, `UIElement`, `Observation`, `Action` union, capabilities
-- [ ] Playwright `WebDriver`: normalized tree, stability waits, console + network capture, video + HAR
-- [ ] `AndroidDriver` (Appium/UIAutomator2): XML → normalized tree, logcat, screen recording
-- [ ] Android unit tests on recorded XML fixtures
-- [ ] `IOSDriver` stub
-- [ ] Web driver integration tests against the demo app
-- [ ] Commit
+- [x] `Driver` protocol, `UIElement`, `Observation`, `Action` union, capabilities
+- [x] Playwright `WebDriver`: normalized tree, stability waits, console + network capture, video + HAR
+- [x] `AndroidDriver` (Appium/UIAutomator2): XML → normalized tree, logcat, screen recording
+- [x] Android unit tests on recorded XML fixtures
+- [x] `IOSDriver` stub
+- [x] Web driver integration tests against the demo app
+- [x] Commit
 
 ## Phase 3: Agent core + exploratory mode
 - [ ] `LLMClient` interface, Anthropic client (retry/backoff), scripted mock, heuristic mock

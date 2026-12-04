@@ -1,0 +1,9 @@
+[
+  {"timestamp": 1764830000000, "level": "INFO", "message": "12-04 08:10:01.100  4211  4211 I ActivityTaskManager: START u0 {cmp=com.example.shop/.CartActivity}"},
+  {"timestamp": 1764830000500, "level": "SEVERE", "message": "12-04 08:10:01.512  4211  4211 E AndroidRuntime: FATAL EXCEPTION: main"},
+  {"timestamp": 1764830000501, "level": "SEVERE", "message": "12-04 08:10:01.512  4211  4211 E AndroidRuntime: Process: com.example.shop, PID: 4211"},
+  {"timestamp": 1764830000502, "level": "SEVERE", "message": "12-04 08:10:01.512  4211  4211 E AndroidRuntime: java.lang.NumberFormatException: For input string: \"-\""},
+  {"timestamp": 1764830000503, "level": "SEVERE", "message": "12-04 08:10:01.512  4211  4211 E AndroidRuntime: \tat com.example.shop.CartActivity.onQuantityChanged(CartActivity.kt:88)"},
+  {"timestamp": 1764830001000, "level": "SEVERE", "message": "12-04 08:10:02.000  1200  1250 E ActivityManager: ANR in com.example.shop (com.example.shop/.CartActivity)"},
+  {"timestamp": 1764830001200, "level": "WARNING", "message": "12-04 08:10:02.200  1200  1250 W ActivityManager: Process com.example.shop (pid 4211) has died: fg TOP"}
+]
