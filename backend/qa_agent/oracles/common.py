@@ -21,7 +21,7 @@ class DeadEndOracle:
     platforms = ALL
 
     async def check(self, ctx: OracleContext) -> list[Finding]:
-        if not ctx.is_new_screen or not ctx.obs.tree:
+        if ctx.is_error_page or not ctx.is_new_screen or not ctx.obs.tree:
             return []
         if actionable_elements(ctx.obs.tree):
             return []
@@ -51,18 +51,20 @@ class StuckLoadingOracle:
 
     async def check(self, ctx: OracleContext) -> list[Finding]:
         busy = [e for e in iter_elements(ctx.obs.tree) if e.extra.get("busy")]
-        st: dict[str, Any] = ctx.state.setdefault("stuck", {})
+        st: dict[str, Any] = ctx.state.setdefault("stuck", {"visits": {}, "reported": set()})
         key = ctx.fingerprint
         now = time.time()
+        same_visit = ctx.prev_obs is not None and ctx.prev_obs.fingerprint == key
         if not busy:
-            st.pop(key, None)
+            st["visits"].pop(key, None)
             return []
-        first = st.setdefault(key, {"since": now, "reported": False})
-        # the driver already waited `settle_ms` before capturing
-        elapsed = now - first["since"] + (ctx.obs.settle_ms / 1000 if not ctx.obs.stable else 0)
-        if elapsed < ctx.settings.stuck_loading_seconds or first["reported"]:
+        if not same_visit or key not in st["visits"]:
+            # the driver already waited `settle_ms` (network never went idle) before this capture
+            st["visits"][key] = now - (ctx.obs.settle_ms / 1000 if not ctx.obs.stable else 0)
+        elapsed = now - st["visits"][key]
+        if elapsed < ctx.settings.stuck_loading_seconds or key in st["reported"]:
             return []
-        first["reported"] = True
+        st["reported"].add(key)
         label = busy[0].name or busy[0].role
         return [
             ctx.finding(

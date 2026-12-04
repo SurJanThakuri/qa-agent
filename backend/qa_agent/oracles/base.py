@@ -34,6 +34,16 @@ class OracleContext:
     def fingerprint(self) -> str:
         return self.obs.fingerprint
 
+    @property
+    def is_error_page(self) -> bool:
+        """The current page's own document request failed (404/500 page). Page-level checks (a11y, dead end,
+        layout) would only describe the server's error page, so they are skipped; the network oracle reports it."""
+        errors: set[str] = self.state.setdefault("error_pages", set())
+        for n in self.obs.network:
+            if n.resource_type == "document" and n.status is not None and n.status >= 400:
+                errors.add(n.url.split("#", 1)[0])
+        return bool(self.obs.url) and self.obs.url.split("#", 1)[0] in errors
+
     def finding(self, oracle: str, **kw: Any) -> Finding:
         """Create a finding pre-filled with screen info and screenshot evidence."""
         ev = kw.pop("evidence", None) or Evidence()

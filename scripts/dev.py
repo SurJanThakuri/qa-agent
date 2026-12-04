@@ -49,17 +49,33 @@ def main() -> int:
         "web": ([npm, "run", "dev", "--", "--port", "5173", "--strictPort"], frontend),
     }
     if not os.environ.get("DEV_NO_DEMO"):
-        procs["demo"] = ([uv, "run", "--project", "backend", "python", "demo-apps/buggy-shop-web/server.py", "--port", "8765"], ROOT)
+        procs["demo"] = (
+            [
+                uv,
+                "run",
+                "--project",
+                "backend",
+                "python",
+                "demo-apps/buggy-shop-web/server.py",
+                "--port",
+                "8765",
+            ],
+            ROOT,
+        )
     running: dict[str, subprocess.Popen[bytes]] = {}
     kwargs: dict[str, object] = {}
     if os.name == "nt":
         kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP  # type: ignore[attr-defined]
     for name, spec in procs.items():
         cmd, cwd = spec  # type: ignore[misc]
-        p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **kwargs)  # type: ignore[call-overload]
+        p = subprocess.Popen(
+            cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **kwargs
+        )  # type: ignore[call-overload]
         running[name] = p
         threading.Thread(target=pump, args=(name, p), daemon=True).start()
-    print("\n  Dashboard: http://localhost:5173   API: http://localhost:8000/docs   Demo shop: http://127.0.0.1:8765\n")
+    print(
+        "\n  Dashboard: http://127.0.0.1:5173   API: http://127.0.0.1:8000/docs   Demo shop: http://127.0.0.1:8765\n"
+    )
     code = 0
     try:
         while True:

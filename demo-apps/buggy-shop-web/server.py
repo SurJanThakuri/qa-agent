@@ -86,12 +86,8 @@ def create_app(slow_seconds: float = 8.0) -> FastAPI:
         email = str(body.get("email", ""))
         password = str(body.get("password", ""))
         if email == "test@shop.dev" and password == "password123":
-            return JSONResponse(
-                {"ok": True, "user": {"email": email, "name": "Test User"}}
-            )
-        return JSONResponse(
-            {"ok": False, "error": "Invalid email or password"}, status_code=401
-        )
+            return JSONResponse({"ok": True, "user": {"email": email, "name": "Test User"}})
+        return JSONResponse({"ok": False, "error": "Invalid email or password"}, status_code=401)
 
     @app.get("/api/products")
     async def products() -> list[dict[str, Any]]:

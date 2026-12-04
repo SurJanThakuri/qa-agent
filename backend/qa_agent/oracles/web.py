@@ -141,7 +141,7 @@ class TextOverflowOracle:
     platforms = WEB
 
     async def check(self, ctx: OracleContext) -> list[Finding]:
-        if not ctx.is_new_screen:
+        if ctx.is_error_page or not ctx.is_new_screen:
             return []
         out = []
         for el in iter_elements(ctx.obs.tree):
@@ -184,7 +184,12 @@ class AxeAccessibilityOracle:
     platforms = WEB
 
     async def check(self, ctx: OracleContext) -> list[Finding]:
-        if not ctx.is_new_screen or ctx.driver is None or not hasattr(ctx.driver, "evaluate"):
+        if (
+            ctx.is_error_page
+            or not ctx.is_new_screen
+            or ctx.driver is None
+            or not hasattr(ctx.driver, "evaluate")
+        ):
             return []
         try:
             results = await self._run_axe(ctx)
@@ -315,7 +320,12 @@ class BrokenLinkOracle:
     MAX_PER_SCREEN = 15
 
     async def check(self, ctx: OracleContext) -> list[Finding]:
-        if not ctx.is_new_screen or ctx.driver is None or not getattr(ctx.driver, "page", None):
+        if (
+            ctx.is_error_page
+            or not ctx.is_new_screen
+            or ctx.driver is None
+            or not getattr(ctx.driver, "page", None)
+        ):
             return []
         checked: dict[str, int] = ctx.state.setdefault("checked_links", {})
         base = ctx.obs.url or ""

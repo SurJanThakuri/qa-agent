@@ -125,6 +125,15 @@ class HeuristicLLM:
         login = self._login(ctx, tree, fp)
         if login:
             return login
+        # a loading indicator is visible: wait for it once per screen (catches stuck spinners / slow endpoints)
+        if (
+            any(e.extra.get("busy") for e in iter_elements(tree))
+            and (fp, "waited") not in self.screen_attacks
+        ):
+            self.screen_attacks.add((fp, "waited"))
+            return _resp(
+                _act({"type": "wait", "until_stable": True}, "Content is still loading; wait for it.")
+            )
 
         inputs = [e for e in els if e.editable]
         buttons = [e for e in els if e.role == "button" and not e.editable]

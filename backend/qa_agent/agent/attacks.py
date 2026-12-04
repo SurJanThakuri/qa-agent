@@ -133,9 +133,18 @@ def suggest_attacks(
     return out
 
 
+PAYLOAD_PRIORITY = ["promo_codes", "numbers", "unicode", "markup", "long_input"]
+
+
 def payloads_for(el: UIElement) -> list[str]:
+    """Payloads for a field, most specific attack first and interleaved across attacks, so the first few tries
+    cover different attack kinds (e.g. coupon: WELCOME, emoji, markup, long string, then the 2nd of each)."""
+    lists = [
+        list(ATTACKS_BY_ID[aid].payloads)
+        for aid in PAYLOAD_PRIORITY
+        if (a := ATTACKS_BY_ID[aid]).applies is not None and a.applies(el)
+    ]
     out: list[str] = []
-    for a in ATTACKS:
-        if a.applies is not None and a.applies(el):
-            out.extend(a.payloads)
+    for i in range(max((len(p) for p in lists), default=0)):
+        out += [p[i] for p in lists if i < len(p)]
     return out

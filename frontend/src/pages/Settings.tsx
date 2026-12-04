@@ -1,0 +1,180 @@
+import { useEffect, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { CheckCircle2, CircleAlert, CircleMinus, KeyRound } from "lucide-react";
+import { api } from "@/lib/api";
+import { useDoctor, useSettings } from "@/lib/queries";
+import type { Settings } from "@/lib/types";
+import { useTheme, type Theme } from "@/lib/theme";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, Field, Input, Select } from "@/components/ui/primitives";
+import { ErrorState, LoadingRows, PageHeader } from "@/components/states";
+
+export function SettingsPage() {
+  const settings = useSettings();
+  const doctor = useDoctor();
+  const { theme, setTheme } = useTheme();
+  const qc = useQueryClient();
+  const [form, setForm] = useState<Partial<Settings>>({});
+  useEffect(() => {
+    if (settings.data) setForm(settings.data);
+  }, [settings.data]);
+  const save = useMutation({
+    mutationFn: () =>
+      api<Settings>("/api/settings", {
+        method: "PUT",
+        json: {
+          model: form.model,
+          effort: form.effort,
+          llm: form.llm,
+          default_max_steps: Number(form.default_max_steps),
+          default_max_minutes: Number(form.default_max_minutes),
+          default_max_cost_usd: Number(form.default_max_cost_usd),
+          fail_on_severity: form.fail_on_severity,
+          theme,
+        },
+      }),
+    onSuccess: (s) => {
+      qc.setQueryData(["settings"], s);
+      qc.invalidateQueries({ queryKey: ["overview"] });
+    },
+  });
+  const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setForm((f) => ({ ...f, [k]: v }));
+
+  return (
+    <div className="max-w-3xl space-y-4">
+      <PageHeader title="Settings" description="Model, budgets and appearance. Secrets live in environment variables / .env." />
+      {settings.error && <ErrorState error={settings.error} />}
+      <Card>
+        <CardHeader>
+          <CardTitle>Anthropic API</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {!settings.data ? (
+            <LoadingRows rows={2} />
+          ) : (
+            <>
+              <p className="flex items-center gap-2 text-sm" data-testid="api-key-status">
+                <KeyRound className="size-4" />
+                {settings.data.api_key_present ? (
+                  <span className="text-emerald-700 dark:text-emerald-300">API key configured (hidden)</span>
+                ) : (
+                  <span className="text-amber-700 dark:text-amber-300">
+                    No API key — set <code className="font-mono">ANTHROPIC_API_KEY</code> in the environment or .env and restart.
+                  </span>
+                )}
+              </p>
+              <div className="grid grid-cols-3 gap-3">
+                <Field label="Model" htmlFor="model">
+                  <Input id="model" className="font-mono" value={form.model ?? ""} onChange={(e) => set("model", e.target.value)} />
+                </Field>
+                <Field label="Effort" htmlFor="effort">
+                  <Select id="effort" value={form.effort ?? "low"} onChange={(e) => set("effort", e.target.value)}>
+                    {["low", "medium", "high", "xhigh", "max"].map((x) => (
+                      <option key={x}>{x}</option>
+                    ))}
+                  </Select>
+                </Field>
+                <Field label="Agent mode" htmlFor="llm-mode">
+                  <Select id="llm-mode" value={form.llm ?? "auto"} onChange={(e) => set("llm", e.target.value)}>
+                    <option value="auto">auto</option>
+                    <option value="anthropic">anthropic</option>
+                    <option value="heuristic">heuristic (offline)</option>
+                  </Select>
+                </Field>
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Defaults</CardTitle>
+        </CardHeader>
+        <CardContent className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Field label="Max steps" htmlFor="d-steps">
+            <Input id="d-steps" type="number" value={form.default_max_steps ?? ""} onChange={(e) => set("default_max_steps", Number(e.target.value))} />
+          </Field>
+          <Field label="Max minutes" htmlFor="d-min">
+            <Input id="d-min" type="number" value={form.default_max_minutes ?? ""} onChange={(e) => set("default_max_minutes", Number(e.target.value))} />
+          </Field>
+          <Field label="Max cost (USD)" htmlFor="d-cost">
+            <Input id="d-cost" type="number" step="0.1" value={form.default_max_cost_usd ?? ""} onChange={(e) => set("default_max_cost_usd", Number(e.target.value))} />
+          </Field>
+          <Field label="CI fails on" htmlFor="fail-on">
+            <Select id="fail-on" value={form.fail_on_severity ?? "major"} onChange={(e) => set("fail_on_severity", e.target.value)}>
+              {["critical", "major", "minor", "trivial"].map((x) => (
+                <option key={x} value={x}>
+                  {x}+
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Appearance</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Field label="Theme" htmlFor="theme">
+            <Select id="theme" className="w-48" value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </Select>
+          </Field>
+        </CardContent>
+      </Card>
+      <div className="flex items-center gap-3">
+        <Button onClick={() => save.mutate()} disabled={save.isPending || !settings.data}>
+          {save.isPending ? "Saving…" : "Save settings"}
+        </Button>
+        {save.isSuccess && <span className="text-xs text-emerald-600">Saved.</span>}
+        {save.error && <ErrorState error={save.error} />}
+      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Environment check</CardTitle>
+          <Button size="sm" variant="ghost" onClick={() => doctor.refetch()}>
+            Re-run
+          </Button>
+        </CardHeader>
+        <CardContent className="p-0">
+          {doctor.error ? (
+            <div className="p-4">
+              <ErrorState error={doctor.error} />
+            </div>
+          ) : !doctor.data ? (
+            <div className="p-4">
+              <LoadingRows rows={4} />
+            </div>
+          ) : (
+            <ul className="divide-y divide-border" data-testid="doctor">
+              {doctor.data.map((c) => (
+                <li key={c.name} className="flex items-start gap-3 px-4 py-2.5 text-sm">
+                  {c.ok === true ? (
+                    <CheckCircle2 className="mt-0.5 size-4 text-emerald-500" aria-label="ok" />
+                  ) : c.ok === false ? (
+                    <CircleAlert className="mt-0.5 size-4 text-red-500" aria-label="failed" />
+                  ) : (
+                    <CircleMinus className="mt-0.5 size-4 text-amber-500" aria-label="warning" />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium">
+                      {c.name} {!c.required && <span className="text-xs font-normal text-fg-muted">(optional)</span>}
+                    </p>
+                    <p className="break-all text-xs text-fg-muted">{c.detail}</p>
+                    {c.ok !== true && c.fix && <p className="mt-0.5 font-mono text-[11px] text-fg-muted">→ {c.fix}</p>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+      <p className="text-xs text-fg-muted">
+        Version {settings.data?.version} · data in <span className="font-mono">{settings.data?.data_dir}</span>
+      </p>
+    </div>
+  );
+}

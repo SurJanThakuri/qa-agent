@@ -19,11 +19,12 @@
 </main>
 <script>
 Shop.layout(); Shop.requireLogin();
-fetch("/api/profile").then(r => r.json()).then(p => { name.value = p.name; pemail.value = p.email; phone.value = p.phone; });
+const $ = (id) => document.getElementById(id);
+fetch("/api/profile").then(r => r.json()).then(p => { $("name").value = p.name; $("pemail").value = p.email; $("phone").value = p.phone; });
 document.getElementById("profile").addEventListener("submit", async (e) => {
   e.preventDefault();
   const res = await fetch("/api/profile", { method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: name.value, email: pemail.value, phone: phone.value }) });
+    body: JSON.stringify({ name: $("name").value, email: $("pemail").value, phone: $("phone").value }) });
   // BUG-13 (client half): server 500s on emoji, the UI shows a raw/unhelpful message
   msg.className = res.ok ? "success" : "error";
   msg.textContent = res.ok ? "Profile saved." : `Error ${res.status}: undefined`;

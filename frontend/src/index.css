@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+}
+
+:root {
+  --bg: #fafafa;
+  --panel: #ffffff;
+  --muted: #f4f4f5;
+  --border: #e4e4e7;
+  --fg: #18181b;
+  --fg-muted: #6b6b75;
+  --accent: #4f46e5;
+  --accent-fg: #ffffff;
+  color-scheme: light;
+}
+.dark {
+  --bg: #09090b;
+  --panel: #111113;
+  --muted: #1c1c1f;
+  --border: #27272a;
+  --fg: #f4f4f5;
+  --fg-muted: #a1a1aa;
+  --accent: #818cf8;
+  --accent-fg: #0b0b0f;
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+::selection {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.scrollbar-thin {
+  scrollbar-width: thin;
+}

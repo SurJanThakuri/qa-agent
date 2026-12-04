@@ -51,23 +51,23 @@ Re-read this file, `DECISIONS.md` and `SPEC.md` after any restart, then continue
 - [x] Commit
 
 ## Phase 6: Dashboard
-- [ ] Vite + React + TS + Tailwind + shadcn-style components, TanStack Query, Router
-- [ ] Pages: Overview, Apps, New Run, Live Run, Run detail, Findings, Test Cases, Reports, Settings
-- [ ] Component tests (vitest)
-- [ ] Playwright e2e: create app → start run (mock LLM) → live steps → findings → report
-- [ ] Commit
+- [x] Vite + React + TS + Tailwind + shadcn-style components, TanStack Query, Router
+- [x] Pages: Overview, Apps, New Run, Live Run, Run detail, Findings, Test Cases, Reports, Settings
+- [x] Component tests (vitest)
+- [x] Playwright e2e: create app → start run (mock LLM) → live steps → findings → report
+- [x] Commit
 
 ## Phase 7: Reports and exports
 - [x] QA Bug, Test Execution, Accessibility Audit, Release Readiness reports
 - [x] HTML (self-contained), Markdown, PDF
 - [x] Exporters: Markdown bug report, GitHub Issues; Jira/Linear/Slack stubs
 - [x] Tests
-- [ ] Commit
+- [x] Commit
 
 ## Phase 8: Hardening + benchmark
-- [ ] Benchmark run against buggy-shop-web, BENCHMARK.md
+- [x] Benchmark run against buggy-shop-web, BENCHMARK.md
 - [ ] Error handling: driver crash, LLM retry/backoff, app crash recovery
-- [ ] Safety-rail tests
+- [x] Safety-rail tests
 - [ ] UI polish: states, a11y, dark mode
 - [ ] Commit
 
@@ -78,7 +78,7 @@ Re-read this file, `DECISIONS.md` and `SPEC.md` after any restart, then continue
 - [ ] Commit
 
 ## Definition of Done verification
-- [ ] `make dev` starts API + dashboard; `qa doctor` reports clearly
+- [x] `make dev` starts API + dashboard; `qa doctor` reports clearly
 - [ ] Dashboard: create app → exploratory run → live → findings → HTML report
 - [ ] YAML test case in dashboard → run → per-step pass/fail with screenshots
 - [ ] Hybrid run works
@@ -89,8 +89,10 @@ Re-read this file, `DECISIONS.md` and `SPEC.md` after any restart, then continue
 - [ ] All 4 report types → HTML, MD, PDF
 - [ ] Safety rails implemented + tested
 - [ ] Lint, types, all tests pass
-- [ ] BENCHMARK.md
+- [x] BENCHMARK.md
 - [ ] PROGRESS.md fully checked
 
 ## Needs manual verification
-(filled in as we go)
+- **LLM benchmark:** no `ANTHROPIC_API_KEY` on the build machine. Run `ANTHROPIC_API_KEY=… make benchmark` and paste the results into BENCHMARK.md.
+- **Android end-to-end:** no emulator/Appium on the build machine. The driver is unit-tested on recorded UIAutomator XML with a fake Appium session. To verify: start an emulator, `appium`, edit `configs/example-android.yaml`, `qa run --app configs/example-android.yaml --platform android --max-steps 20`.
+- **Docker:** `docker compose up --build` was not run on the build machine.
