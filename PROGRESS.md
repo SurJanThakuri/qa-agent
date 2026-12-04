@@ -22,16 +22,16 @@ Re-read this file, `DECISIONS.md` and `SPEC.md` after any restart, then continue
 - [x] Commit
 
 ## Phase 3: Agent core + exploratory mode
-- [ ] `LLMClient` interface, Anthropic client (retry/backoff), scripted mock, heuristic mock
-- [ ] Prompts + tool definitions
-- [ ] Agent loop: budgets, pause/resume/cancel, capability check, step persistence
-- [ ] App map (fingerprints, transitions, coverage) persisted per app
-- [ ] Attack library + personas
-- [ ] Oracles: common, web, android
-- [ ] Findings model, dedupe, repro steps
-- [ ] Safety: allowed hosts, destructive-action guard, secret redaction
-- [ ] Tests with mock LLM; real-LLM smoke test (skipped without key)
-- [ ] Commit
+- [x] `LLMClient` interface, Anthropic client (retry/backoff), scripted mock, heuristic mock
+- [x] Prompts + tool definitions
+- [x] Agent loop: budgets, pause/resume/cancel, capability check, step persistence
+- [x] App map (fingerprints, transitions, coverage) persisted per app
+- [x] Attack library + personas
+- [x] Oracles: common, web, android
+- [x] Findings model, dedupe, repro steps
+- [x] Safety: allowed hosts, destructive-action guard, secret redaction
+- [x] Tests with mock LLM; real-LLM smoke test (skipped without key)
+- [x] Commit
 
 ## Phase 4: Scripted mode
 - [ ] YAML schema + validation

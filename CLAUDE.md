@@ -16,7 +16,7 @@ On restart: read PROGRESS.md, DECISIONS.md, SPEC.md, continue from the first unc
 
 ## Architecture
 - `backend/qa_agent/drivers/` — `Driver` protocol (`base.py`), normalized `UIElement` tree (`ui_tree.py`), `web.py` (Playwright), `android.py` (Appium UIAutomator2), `ios.py` (stub).
-- `backend/qa_agent/agent/` — `llm.py` (`LLMClient`: Anthropic, scripted mock, heuristic offline explorer), `loop.py` (observe → oracles → LLM tool call → act → persist), `explorer.py`, `scripted.py` (YAML test cases), `app_map.py`, `attacks.py`, `safety.py`, `prompts/`.
+- `backend/qa_agent/agent/` — `llm.py` (`LLMClient`: Anthropic, scripted mock, heuristic offline explorer), `loop.py` (observe → oracles → LLM tool call → act → persist), `explorer.py`, `scripted.py` (YAML test cases), `app_map.py`, `attacks.py`, `heuristic.py` (offline explorer), `tools.py`, `prompts/`. Safety rails live in `qa_agent/safety.py`.
 - `backend/qa_agent/oracles/` — deterministic + LLM-judgment bug detectors.
 - `backend/qa_agent/reporting/` — findings dedupe/repro, HTML/MD/PDF reports, exporters.
 - `backend/qa_agent/db/` — SQLAlchemy models + Alembic; `api/` — FastAPI routers + WebSocket; `runner/` — background run manager; `cli.py` — Typer CLI `qa`.
@@ -25,5 +25,5 @@ On restart: read PROGRESS.md, DECISIONS.md, SPEC.md, continue from the first unc
 
 ## Conventions
 - Every LLM call goes through `LLMClient`; tests use `ScriptedLLM` / `HeuristicLLM`, never the network.
-- Secrets are referenced as `{{env:NAME}}`; never persist raw values (see `agent/safety.py::Redactor`).
+- Secrets are referenced as `{{env:NAME}}`; never persist raw values (see `qa_agent/safety.py::Redactor`).
 - Mark PROGRESS.md boxes only after running the thing and seeing it work. Commit at the end of each phase.
