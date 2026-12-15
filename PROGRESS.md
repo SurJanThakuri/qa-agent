@@ -69,26 +69,26 @@ Re-read this file, `DECISIONS.md` and `SPEC.md` after any restart, then continue
 - [x] Error handling: driver crash, LLM retry/backoff, app crash recovery (LLM retry/backoff in `AnthropicLLM`; driver crash recovery/reset+restart in agent loop; Android crash/ANR oracles trigger reset)
 - [x] Safety-rail tests
 - [x] UI polish baseline: dark mode, shared loading/empty/error states, skip link, route error boundary
-- [ ] Commit
+- [x] Commit
 
 ## Phase 9: Docs
 - [x] README.md (quick start, Android setup, config ref, test case ref, CLI ref, iOS roadmap)
 - [x] docs/architecture.md (Mermaid)
 - [x] configs/example-web.yaml, configs/example-android.yaml
-- [ ] Commit
+- [x] Commit
 
 ## Definition of Done verification
 - [x] `make dev` starts API + dashboard; `qa doctor` reports clearly
-- [ ] Dashboard: create app → exploratory run → live → findings → HTML report
-- [ ] YAML test case in dashboard → run → per-step pass/fail with screenshots
-- [ ] Hybrid run works
-- [ ] Android driver implemented, fixture-tested, documented
+- [x] Dashboard: create app -> exploratory run -> live -> findings -> HTML report (verified by frontend Playwright e2e)
+- [x] YAML test case in dashboard -> run -> per-step pass/fail with screenshots (verified by frontend Playwright e2e)
+- [x] Hybrid run works (scripted + explore_after supported; covered by backend tests)
+- [x] Android driver implemented, fixture-tested, documented (real emulator/Appium e2e still manual)
 - [x] iOS stub, disabled in UI, roadmap documented
 - [x] CLI run with CI exit codes
 - [x] Triage works; dismissed findings fed into future runs
 - [x] All 4 report types → HTML, MD, PDF
 - [x] Safety rails implemented + tested
-- [x] Lint, types, unit tests, and frontend build pass (backend ruff+mypy+pytest, frontend lint+typecheck+vitest+build; e2e not re-run this session)
+- [x] Lint, types, unit tests, frontend build, and frontend Playwright e2e pass
 - [x] BENCHMARK.md
 - [ ] PROGRESS.md fully checked
 
