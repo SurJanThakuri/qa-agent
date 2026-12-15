@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, CircleAlert, CircleMinus, KeyRound } from "lucide-react";
-import { api } from "@/lib/api";
+import { api, getApiToken, setApiToken } from "@/lib/api";
 import { useDoctor, useSettings } from "@/lib/queries";
 import type { Settings } from "@/lib/types";
 import { useTheme, type Theme } from "@/lib/theme";
@@ -15,6 +15,8 @@ export function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const qc = useQueryClient();
   const [form, setForm] = useState<Partial<Settings>>({});
+  const [apiToken, setApiTokenState] = useState(() => getApiToken());
+  const [tokenSaved, setTokenSaved] = useState(false);
   useEffect(() => {
     if (settings.data) setForm(settings.data);
   }, [settings.data]);
@@ -132,6 +134,52 @@ export function SettingsPage() {
         {save.isSuccess && <span className="text-xs text-emerald-600">Saved.</span>}
         {save.error && <ErrorState error={save.error} />}
       </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Dashboard access token</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-xs text-fg-muted">
+            Only needed when the server is started with <code className="font-mono">QA_AGENT_API_TOKEN</code>. The token is stored
+            locally in this browser and sent as <code className="font-mono">X-QA-Agent-Token</code>.
+          </p>
+          <div className="flex items-end gap-2">
+            <Field label="API token (local browser)" htmlFor="api-token" className="flex-1">
+              <Input
+                id="api-token"
+                type="password"
+                autoComplete="off"
+                value={apiToken}
+                onChange={(e) => {
+                  setApiTokenState(e.target.value);
+                  setTokenSaved(false);
+                }}
+                placeholder="Leave empty for local mode"
+              />
+            </Field>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setApiToken(apiToken);
+                setTokenSaved(true);
+              }}
+            >
+              Save token
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setApiToken("");
+                setApiTokenState("");
+                setTokenSaved(true);
+              }}
+            >
+              Clear
+            </Button>
+          </div>
+          {tokenSaved && <span className="text-xs text-emerald-600">Saved locally.</span>}
+        </CardContent>
+      </Card>
       <Card>
         <CardHeader>
           <CardTitle>Environment check</CardTitle>

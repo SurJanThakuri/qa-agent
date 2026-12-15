@@ -6,9 +6,9 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from qa_agent import __version__
@@ -45,6 +45,17 @@ def create_app(serve_frontend: bool = True) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @app.middleware("http")
+    async def _api_token_guard(request: Request, call_next):  # type: ignore[no-untyped-def]
+        from qa_agent.api.deps import require_api_access
+
+        if request.url.path.startswith("/api/"):
+            try:
+                require_api_access(request)
+            except HTTPException as e:
+                return JSONResponse({"detail": e.detail}, status_code=e.status_code)
+        return await call_next(request)
     # reports before runs: POST /api/runs/{id}/reports must win over /api/runs/{id}/{action}
     for r in (
         apps.router,

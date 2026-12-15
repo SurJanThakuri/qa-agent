@@ -5,9 +5,10 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from sqlalchemy import select
 
+from qa_agent.api.deps import require_ws_access
 from qa_agent.db import repo
 from qa_agent.db.models import App, FindingRow, Run, Step
 from qa_agent.db.session import db_session
@@ -40,6 +41,10 @@ def snapshot(run_id: str, manager: Any) -> dict[str, Any] | None:
 
 @router.websocket("/api/ws/runs/{run_id}")
 async def run_stream(ws: WebSocket, run_id: str) -> None:
+    try:
+        await require_ws_access(ws)
+    except HTTPException:
+        return
     manager = ws.app.state.manager
     await ws.accept()
     q = manager.subscribe(run_id)  # subscribe before the snapshot so nothing is lost in between

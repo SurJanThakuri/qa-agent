@@ -76,6 +76,8 @@ Copy `.env.example` to `.env`. Values are read by the backend and CLI.
 | `QA_AGENT_APPIUM_URL` | `http://127.0.0.1:4723` | Appium server URL for Android. |
 | `QA_AGENT_GITHUB_TOKEN` | *(empty)* | Token for GitHub Issues export. |
 | `QA_AGENT_GITHUB_REPO` | *(empty)* | `owner/repo` for GitHub Issues export. |
+| `QA_AGENT_API_TOKEN` | *(empty)* | Optional. When set, `/api` (except `/api/health`) and WebSocket live streams require this token (`X-QA-Agent-Token` / Bearer / `?token=`). Leave unset for local mode. |
+| `QA_AGENT_CORS_ORIGINS` | *(empty)* | Optional comma-separated extra CORS origins. |
 
 Credentials for test accounts are referenced by env-var name in app configs (e.g. `username_env: QA_DEMO_USER`). The agent sees only placeholders like `{{env:QA_DEMO_USER}}`; the driver substitutes values at action time and the redactor scrubs them from persisted data.
 

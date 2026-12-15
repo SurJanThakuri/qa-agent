@@ -65,6 +65,8 @@ class Settings(BaseSettings):
     theme: Literal["system", "light", "dark"] = "system"
     # Comma-separated extra CORS origins (in addition to localhost dev origins). Use "*" only for trusted local use.
     cors_origins: str = ""
+    # Optional API token. When set, /api (except /api/health) and WS require it (Bearer or X-QA-Agent-Token / ?token=).
+    api_token: str = ""
 
     @property
     def db_url(self) -> str:
