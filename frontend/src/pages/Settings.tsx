@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, CircleAlert, CircleMinus, KeyRound } from "lucide-react";
-import { api, getApiToken, setApiToken } from "@/lib/api";
+import { api, getApiBase, getApiToken, setApiBase, setApiToken } from "@/lib/api";
 import { useDoctor, useSettings } from "@/lib/queries";
 import type { Settings } from "@/lib/types";
 import { useTheme, type Theme } from "@/lib/theme";
@@ -17,6 +17,8 @@ export function SettingsPage() {
   const [form, setForm] = useState<Partial<Settings>>({});
   const [apiToken, setApiTokenState] = useState(() => getApiToken());
   const [tokenSaved, setTokenSaved] = useState(false);
+  const [apiBase, setApiBaseState] = useState(() => getApiBase());
+  const [apiBaseSaved, setApiBaseSaved] = useState(false);
   useEffect(() => {
     if (settings.data) setForm(settings.data);
   }, [settings.data]);
@@ -136,13 +138,48 @@ export function SettingsPage() {
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>Dashboard access token</CardTitle>
+          <CardTitle>Dashboard connection</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <p className="text-xs text-fg-muted">
-            Only needed when the server is started with <code className="font-mono">QA_AGENT_API_TOKEN</code>. The token is stored
-            locally in this browser and sent as <code className="font-mono">X-QA-Agent-Token</code>.
+            For a split deploy (Vercel frontend + tunnel/backend), set the backend URL. Leave empty when the dashboard is served by the
+            backend itself. The token is only needed when the server sets <code className="font-mono">QA_AGENT_API_TOKEN</code>.
           </p>
+          <div className="flex items-end gap-2">
+            <Field label="Backend API URL" htmlFor="api-base" className="flex-1">
+              <Input
+                id="api-base"
+                value={apiBase}
+                onChange={(e) => {
+                  setApiBaseState(e.target.value);
+                  setApiBaseSaved(false);
+                }}
+                placeholder="https://your-tunnel.trycloudflare.com (empty = same origin)"
+              />
+            </Field>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setApiBase(apiBase);
+                setApiBaseSaved(true);
+                window.location.reload();
+              }}
+            >
+              Save URL
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setApiBase("");
+                setApiBaseState("");
+                setApiBaseSaved(true);
+                window.location.reload();
+              }}
+            >
+              Clear
+            </Button>
+          </div>
+          {apiBaseSaved && <span className="text-xs text-emerald-600">Saved locally.</span>}
           <div className="flex items-end gap-2">
             <Field label="API token (local browser)" htmlFor="api-token" className="flex-1">
               <Input

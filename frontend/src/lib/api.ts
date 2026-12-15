@@ -25,6 +25,29 @@ export function messageFrom(detail: unknown, fallback: string): string {
 }
 
 const TOKEN_KEY = "qa_agent_api_token";
+const API_BASE_KEY = "qa_agent_api_base";
+const ENV_API_BASE =
+  ((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_API_BASE || "")
+    .trim()
+    .replace(/\/$/, "");
+
+export function getApiBase(): string {
+  try {
+    return localStorage.getItem(API_BASE_KEY)?.trim().replace(/\/$/, "") || ENV_API_BASE;
+  } catch {
+    return ENV_API_BASE;
+  }
+}
+
+export function setApiBase(url: string): void {
+  try {
+    const v = url.trim().replace(/\/$/, "");
+    if (v) localStorage.setItem(API_BASE_KEY, v);
+    else localStorage.removeItem(API_BASE_KEY);
+  } catch {
+    /* ignore */
+  }
+}
 
 export function getApiToken(): string {
   try {
@@ -48,9 +71,15 @@ function authHeaders(): Record<string, string> {
   return token ? { "X-QA-Agent-Token": token } : {};
 }
 
+function resolveApiPath(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  const base = getApiBase();
+  return base ? `${base}${path}` : path;
+}
+
 export async function api<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   const { json, headers, ...rest } = init;
-  const res = await fetch(path, {
+  const res = await fetch(resolveApiPath(path), {
     ...rest,
     headers: {
       ...authHeaders(),
@@ -74,13 +103,24 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
   return data as T;
 }
 
-export const artifactUrl = (runId: string, path: string) => `/api/runs/${runId}/artifacts/${path}`;
+export const artifactUrl = (runId: string, path: string) => resolveApiPath(`/api/runs/${runId}/artifacts/${path}`);
 
 export function wsUrl(path: string): string {
-  const proto = location.protocol === "https:" ? "wss:" : "ws:";
-  const base = `${proto}//${location.host}${path}`;
+  const apiBase = getApiBase();
+  let base: string;
+  if (apiBase) {
+    const u = new URL(apiBase);
+    u.protocol = u.protocol === "https:" ? "wss:" : "ws:";
+    u.pathname = path;
+    u.search = "";
+    u.hash = "";
+    base = u.toString();
+  } else {
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    base = `${proto}//${location.host}${path}`;
+  }
   const token = getApiToken();
   if (!token) return base;
-  const sep = path.includes("?") ? "&" : "?";
+  const sep = base.includes("?") ? "&" : "?";
   return `${base}${sep}token=${encodeURIComponent(token)}`;
 }

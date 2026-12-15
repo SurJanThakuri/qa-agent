@@ -70,6 +70,33 @@ docker compose up --build
 
 Mounts a named volume at `/data` for the SQLite DB and run artifacts. Pass `ANTHROPIC_API_KEY` via your environment or a `.env` file (see `docker-compose.yml`).
 
+### Split deploy: Vercel (frontend) + Cloudflare Quick Tunnel (backend, free/no card)
+
+Use this when you want the dashboard hosted on Vercel but run the backend on your own machine.
+
+**Backend (your PC):**
+1. Set `.env`:
+   ```env
+   QA_AGENT_API_TOKEN=<long-random-token>
+   QA_AGENT_CORS_ORIGINS=https://<your-vercel-app>.vercel.app
+   ```
+2. Start backend: `docker compose up --build` (or `make dev`)
+3. Expose it:
+   ```powershell
+   winget install --id Cloudflare.cloudflared
+   cloudflared tunnel --url http://localhost:8000
+   ```
+   Copy the `https://....trycloudflare.com` URL.
+
+**Frontend (Vercel):**
+1. Import the repo in Vercel.
+2. Set **Root Directory** to `frontend`.
+3. Build settings are in `frontend/vercel.json` (Vite, `npm run build`, `dist`).
+4. (Optional) set env var `VITE_API_BASE=https://....trycloudflare.com`.
+5. Deploy.
+
+In the deployed dashboard, open **Settings → Dashboard connection**, set the backend URL (tunnel URL) and the API token. (Quick Tunnels use a random URL each time; update it when restarted.)
+
 ### Hugging Face Spaces (Docker, best-effort free)
 
 This repo includes HF Space metadata (`app_port: 7860`) and a Dockerfile that respects `PORT`.
