@@ -18,8 +18,9 @@ COPY demo-apps/ demo-apps/
 COPY test_cases/ test_cases/
 COPY configs/ configs/
 COPY --from=web /app/frontend/dist frontend/dist
-EXPOSE 8000
+ENV PORT=8000
+EXPOSE 8000 7860
 WORKDIR /app/backend
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)" || exit 1
-CMD ["uv", "run", "--no-dev", "qa", "serve", "--host", "0.0.0.0", "--port", "8000"]
+  CMD python -c "import os,urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\", \"8000\")}/api/health', timeout=3)" || exit 1
+CMD ["sh", "-c", "uv run --no-dev qa serve --host 0.0.0.0 --port ${PORT:-8000}"]

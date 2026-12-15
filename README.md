@@ -1,3 +1,13 @@
+---
+title: QA Agent
+emoji: 🧪
+colorFrom: indigo
+colorTo: blue
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # QA Agent
 
 AI exploratory tester for web and Android apps. It drives a real browser (Playwright) or Android device (Appium/UIAutomator2), observes the UI like a human tester, tries to break things, and records findings with screenshots, repro steps, and reports.
@@ -59,6 +69,20 @@ docker compose up --build
 ```
 
 Mounts a named volume at `/data` for the SQLite DB and run artifacts. Pass `ANTHROPIC_API_KEY` via your environment or a `.env` file (see `docker-compose.yml`).
+
+### Hugging Face Spaces (Docker, best-effort free)
+
+This repo includes HF Space metadata (`app_port: 7860`) and a Dockerfile that respects `PORT`.
+
+1. Create a new Space → **Docker** → **Blank**.
+2. Push/upload this repo to the Space.
+3. In Space **Settings → Variables/Secrets**, set:
+   - `PORT=7860`
+   - `QA_AGENT_API_TOKEN=<long-random-token>` (recommended; Space is public)
+   - `ANTHROPIC_API_KEY=<key>` (optional; without it the heuristic/offline mode runs)
+4. The app serves the dashboard+API on the Space URL. In Settings, paste the same token into “Dashboard access token”.
+
+Notes: free Spaces have limited RAM/CPU for Playwright and ephemeral disk (DB/runs reset on restart). For reliable always-on use, run the same Docker image on a VM.
 
 ## Configuration
 
