@@ -61,5 +61,8 @@ async def run_stream(ws: WebSocket, run_id: str) -> None:
         pass
     except RuntimeError:
         pass
+    except Exception:
+        # Best-effort stream: never crash the server because a client/socket misbehaved.
+        pass
     finally:
         manager.unsubscribe(run_id, q)

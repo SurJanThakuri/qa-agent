@@ -71,6 +71,12 @@ export function Layout() {
   useGoShortcuts();
   return (
     <div className="flex h-full flex-col">
+      <a
+        href="#main-content"
+        className="sr-only z-50 rounded-md bg-accent px-3 py-2 text-sm text-accent-fg focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+      >
+        Skip to content
+      </a>
       <div role="note" className="flex items-center justify-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-1.5 text-xs text-amber-800 dark:text-amber-200">
         <ShieldAlert className="size-3.5" />
         <span>
@@ -115,7 +121,7 @@ export function Layout() {
             <ThemeToggle />
           </div>
         </aside>
-        <main className="min-w-0 flex-1 overflow-y-auto">
+        <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto outline-none">
           <div className="mx-auto max-w-[1400px] px-6 py-5">
             <Outlet />
           </div>

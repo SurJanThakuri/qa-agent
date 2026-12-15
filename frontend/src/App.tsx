@@ -1,4 +1,5 @@
 import { Route, Routes } from "react-router-dom";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Layout } from "@/components/Layout";
 import { OverviewPage } from "@/pages/Overview";
 import { AppsPage } from "@/pages/Apps";
@@ -20,23 +21,25 @@ function LiveRoute() {
 
 export function App() {
   return (
-    <Routes>
-      <Route element={<Layout />}>
-        <Route index element={<OverviewPage />} />
-        <Route path="apps" element={<AppsPage />} />
-        <Route path="runs" element={<RunsPage />} />
-        <Route path="runs/new" element={<NewRunPage />} />
-        <Route path="runs/:id" element={<RunPage />} />
-        <Route path="runs/:id/live" element={<LiveRoute />} />
-        <Route path="findings" element={<FindingsPage />} />
-        <Route path="test-cases" element={<TestCasesPage />} />
-        <Route path="reports" element={<ReportsPage />} />
-        <Route path="settings" element={<SettingsPage />} />
-        <Route
-          path="*"
-          element={<EmptyState title="Page not found" action={<Link className="text-accent underline" to="/">Go to overview</Link>} />}
-        />
-      </Route>
-    </Routes>
+    <ErrorBoundary>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<OverviewPage />} />
+          <Route path="apps" element={<AppsPage />} />
+          <Route path="runs" element={<RunsPage />} />
+          <Route path="runs/new" element={<NewRunPage />} />
+          <Route path="runs/:id" element={<RunPage />} />
+          <Route path="runs/:id/live" element={<LiveRoute />} />
+          <Route path="findings" element={<FindingsPage />} />
+          <Route path="test-cases" element={<TestCasesPage />} />
+          <Route path="reports" element={<ReportsPage />} />
+          <Route path="settings" element={<SettingsPage />} />
+          <Route
+            path="*"
+            element={<EmptyState title="Page not found" action={<Link className="text-accent underline" to="/">Go to overview</Link>} />}
+          />
+        </Route>
+      </Routes>
+    </ErrorBoundary>
   );
 }

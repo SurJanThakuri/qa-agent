@@ -63,6 +63,8 @@ class Settings(BaseSettings):
     stuck_loading_seconds: float = 5.0
     appium_url: str = "http://127.0.0.1:4723"
     theme: Literal["system", "light", "dark"] = "system"
+    # Comma-separated extra CORS origins (in addition to localhost dev origins). Use "*" only for trusted local use.
+    cors_origins: str = ""
 
     @property
     def db_url(self) -> str:

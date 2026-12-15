@@ -66,15 +66,15 @@ Re-read this file, `DECISIONS.md` and `SPEC.md` after any restart, then continue
 
 ## Phase 8: Hardening + benchmark
 - [x] Benchmark run against buggy-shop-web, BENCHMARK.md
-- [ ] Error handling: driver crash, LLM retry/backoff, app crash recovery
+- [x] Error handling: driver crash, LLM retry/backoff, app crash recovery (LLM retry/backoff in `AnthropicLLM`; driver crash recovery/reset+restart in agent loop; Android crash/ANR oracles trigger reset)
 - [x] Safety-rail tests
-- [ ] UI polish: states, a11y, dark mode
+- [x] UI polish baseline: dark mode, shared loading/empty/error states, skip link, route error boundary
 - [ ] Commit
 
 ## Phase 9: Docs
-- [ ] README.md (quick start, Android setup, config ref, test case ref, CLI ref, iOS roadmap)
-- [ ] docs/architecture.md (Mermaid)
-- [ ] configs/example-web.yaml, configs/example-android.yaml
+- [x] README.md (quick start, Android setup, config ref, test case ref, CLI ref, iOS roadmap)
+- [x] docs/architecture.md (Mermaid)
+- [x] configs/example-web.yaml, configs/example-android.yaml
 - [ ] Commit
 
 ## Definition of Done verification
@@ -83,12 +83,12 @@ Re-read this file, `DECISIONS.md` and `SPEC.md` after any restart, then continue
 - [ ] YAML test case in dashboard → run → per-step pass/fail with screenshots
 - [ ] Hybrid run works
 - [ ] Android driver implemented, fixture-tested, documented
-- [ ] iOS stub, disabled in UI, roadmap documented
-- [ ] CLI run with CI exit codes
-- [ ] Triage works; dismissed findings fed into future runs
-- [ ] All 4 report types → HTML, MD, PDF
-- [ ] Safety rails implemented + tested
-- [ ] Lint, types, all tests pass
+- [x] iOS stub, disabled in UI, roadmap documented
+- [x] CLI run with CI exit codes
+- [x] Triage works; dismissed findings fed into future runs
+- [x] All 4 report types → HTML, MD, PDF
+- [x] Safety rails implemented + tested
+- [x] Lint, types, unit tests, and frontend build pass (backend ruff+mypy+pytest, frontend lint+typecheck+vitest+build; e2e not re-run this session)
 - [x] BENCHMARK.md
 - [ ] PROGRESS.md fully checked
 

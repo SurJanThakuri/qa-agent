@@ -33,9 +33,15 @@ def create_app(serve_frontend: bool = True) -> FastAPI:
         await app.state.manager.shutdown()
 
     app = FastAPI(title="QA Agent", version=__version__, lifespan=lifespan)
+    origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    extra = [o.strip() for o in get_settings().cors_origins.split(",") if o.strip()]
+    if "*" in extra:
+        origins = ["*"]
+    else:
+        origins.extend(o for o in extra if o not in origins)
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+        allow_origins=origins,
         allow_methods=["*"],
         allow_headers=["*"],
     )

@@ -40,9 +40,10 @@ class OracleContext:
         layout) would only describe the server's error page, so they are skipped; the network oracle reports it."""
         errors: set[str] = self.state.setdefault("error_pages", set())
         for n in self.obs.network:
-            if n.resource_type == "document" and n.status is not None and n.status >= 400:
+            if n.resource_type == "document" and n.status is not None and n.status >= 400 and n.url:
                 errors.add(n.url.split("#", 1)[0])
-        return bool(self.obs.url) and self.obs.url.split("#", 1)[0] in errors
+        url = self.obs.url
+        return url is not None and url.split("#", 1)[0] in errors
 
     def finding(self, oracle: str, **kw: Any) -> Finding:
         """Create a finding pre-filled with screen info and screenshot evidence."""
