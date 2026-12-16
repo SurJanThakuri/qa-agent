@@ -21,7 +21,8 @@ router = APIRouter(prefix="/api", tags=["misc"])
 
 @router.get("/health")
 def health() -> dict[str, Any]:
-    return {"status": "ok", "version": __version__}
+    # auth_required lets the dashboard show the token dialog proactively (the health check itself is open).
+    return {"status": "ok", "version": __version__, "auth_required": bool(get_settings().api_token.strip())}
 
 
 def _settings_dict() -> dict[str, Any]:

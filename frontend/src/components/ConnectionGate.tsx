@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { KeyRound, PlugZap } from "lucide-react";
-import { getApiBase, getApiToken, setApiBase, setApiToken } from "@/lib/api";
+import { api, getApiBase, getApiToken, setApiBase, setApiToken } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/primitives";
 
@@ -16,7 +16,19 @@ export function ConnectionGate() {
   useEffect(() => {
     const show = () => setOpen(true);
     window.addEventListener("qa:unauthorized", show);
-    return () => window.removeEventListener("qa:unauthorized", show);
+    // Proactive: the server says auth is on and this browser has no token yet.
+    let cancelled = false;
+    api<{ auth_required?: boolean }>("/api/health")
+      .then((h) => {
+        if (!cancelled && h.auth_required && !getApiToken()) setOpen(true);
+      })
+      .catch(() => {
+        /* backend unreachable; the first request will surface it */
+      });
+    return () => {
+      cancelled = true;
+      window.removeEventListener("qa:unauthorized", show);
+    };
   }, []);
 
   if (!open) return null;

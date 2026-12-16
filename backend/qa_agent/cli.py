@@ -517,6 +517,11 @@ def desktop(
         asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())  # type: ignore[attr-defined]
     console.print(f"[bold]QA Agent[/bold] desktop on [cyan]{url}[/cyan]")
     console.print(f"[dim]Data: {settings.data_dir}  Artifacts: {settings.runs_dir}[/dim]")
+    if settings.api_token.strip():
+        console.print(
+            "[yellow]API token required[/yellow]: QA_AGENT_API_TOKEN is set. The dashboard will ask for it "
+            "(paste the value from .env). For local-only use, unset QA_AGENT_API_TOKEN in .env."
+        )
     console.print("[dim]Use against staging/test environments with test accounts only. Ctrl+C to stop.[/dim]")
     if not no_browser:
         _open_browser_when_ready(url)
@@ -539,7 +544,8 @@ def serve(
     if sys.platform == "win32":
         # Playwright needs subprocess support -> Proactor loop on Windows
         asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())  # type: ignore[attr-defined]
-    dist = get_settings().frontend_dist
+    settings = get_settings()
+    dist = settings.frontend_dist
     console.print(
         f"[bold]QA Agent[/bold] API on http://{host}:{port}"
         + (
@@ -548,6 +554,11 @@ def serve(
             else f" · dashboard on http://{host}:{port}/"
         )
     )
+    if settings.api_token.strip():
+        console.print(
+            "[yellow]API token required[/yellow]: QA_AGENT_API_TOKEN is set. Clients must send it "
+            "(the dashboard shows a Connect dialog). Unset it for local-only use."
+        )
     uvicorn.run(create_app(serve_frontend=not no_frontend), host=host, port=port, log_level="info")
 
 

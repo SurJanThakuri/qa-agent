@@ -53,9 +53,11 @@ def test_api_accepts_header_or_bearer(secured_client: TestClient) -> None:
 
 
 def test_websocket_requires_token(secured_client: TestClient) -> None:
-    with pytest.raises(WebSocketDisconnect):
-        with secured_client.websocket_connect("/api/ws/runs/does-not-exist") as ws:
-            ws.receive_json()
+    with (
+        pytest.raises(WebSocketDisconnect),
+        secured_client.websocket_connect("/api/ws/runs/does-not-exist") as ws,
+    ):
+        ws.receive_json()
     # With a valid token the handshake succeeds (the run itself does not exist).
     with secured_client.websocket_connect(f"/api/ws/runs/does-not-exist?token={TOKEN}") as ws:
         msg = ws.receive_json()
