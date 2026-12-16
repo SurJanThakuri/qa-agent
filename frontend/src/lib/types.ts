@@ -278,6 +278,9 @@ export interface Graph {
 }
 export interface Settings {
   api_key_present: boolean;
+  api_key_source: "settings" | "env" | "none";
+  api_key_hint: string;
+  env_api_key_present: boolean;
   model: string;
   effort: string;
   llm: string;

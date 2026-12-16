@@ -7,7 +7,7 @@ NPM ?= npm
 help:
 	@echo "make install     - install backend (uv) + frontend (npm) deps and Playwright chromium"
 	@echo "make dev         - start API (8000) + dashboard (5173) + demo shop (8765)"
-	@echo "make desktop     - run as a local desktop app (built dashboard, opens browser)"
+	@echo "make desktop     - run as a desktop app (native window, or --browser)"
 	@echo "make demo        - start only the buggy demo shop on :8765"
 	@echo "make lint        - ruff + mypy + eslint + tsc"
 	@echo "make test        - pytest + vitest"
@@ -25,7 +25,7 @@ dev:
 	$(UV) run --project backend python scripts/dev.py
 
 desktop: build
-	$(UV) run --project backend qa desktop
+	$(UV) run --extra desktop --project backend qa desktop
 
 demo:
 	$(UV) run --project backend python demo-apps/buggy-shop-web/server.py --port 8765

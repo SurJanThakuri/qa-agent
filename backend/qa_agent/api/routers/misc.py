@@ -4,7 +4,7 @@ import time
 from collections import defaultdict
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -20,15 +20,29 @@ router = APIRouter(prefix="/api", tags=["misc"])
 
 
 @router.get("/health")
-def health() -> dict[str, Any]:
-    # auth_required lets the dashboard show the token dialog proactively (the health check itself is open).
-    return {"status": "ok", "version": __version__, "auth_required": bool(get_settings().api_token.strip())}
+def health(request: Request) -> dict[str, Any]:
+    # auth_required drives the dashboard's token dialog: true only when this request would need a token
+    # (i.e. the server has one set and the caller is not on this machine's loopback).
+    from qa_agent.api.deps import is_trusted_local
+
+    s = get_settings()
+    guarded = bool(s.api_token.strip()) and not (s.token_local_bypass and is_trusted_local(request.headers))
+    return {
+        "status": "ok",
+        "version": __version__,
+        "auth_required": guarded,
+        "api_key_present": s.anthropic_key_present,
+        "effective_llm": s.effective_llm,
+    }
 
 
 def _settings_dict() -> dict[str, Any]:
     s = get_settings()
     return {
         "api_key_present": s.anthropic_key_present,  # never the key itself
+        "api_key_source": s.anthropic_key_source,
+        "api_key_hint": s.anthropic_key_hint,
+        "env_api_key_present": bool(s.env_api_key.strip()),
         "model": s.model,
         "effort": s.effort,
         "llm": s.llm,

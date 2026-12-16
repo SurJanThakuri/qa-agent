@@ -18,7 +18,7 @@ DEMO = REPO / "demo-apps" / "buggy-shop-web" / "server.py"
 
 # Tests must not depend on the developer's .env: a local QA_AGENT_API_TOKEN would make every
 # TestClient request 401. Empty values win over .env because load_dotenv(override=False) is used.
-for _key in ("QA_AGENT_API_TOKEN", "QA_AGENT_CORS_ORIGINS"):
+for _key in ("QA_AGENT_API_TOKEN", "QA_AGENT_CORS_ORIGINS", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):
     os.environ[_key] = ""
 
 

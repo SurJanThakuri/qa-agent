@@ -25,6 +25,10 @@ dependencies = [
 [project.scripts]
 qa = "qa_agent.cli:app"
 
+[project.optional-dependencies]
+# Native desktop window (`qa desktop`). Uses WebView2 on Windows, WebKit on macOS, GTK/Qt on Linux.
+desktop = ["pywebview>=5.1"]
+
 [dependency-groups]
 dev = [
     "pytest>=8.2",

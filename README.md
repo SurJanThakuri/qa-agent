@@ -30,7 +30,7 @@ Requirements: [uv](https://docs.astral.sh/uv/) and Node.js 20+. `uv` installs Py
 
 ```bash
 make install          # uv sync + playwright chromium + npm install
-cp .env.example .env  # add ANTHROPIC_API_KEY for LLM-driven runs (optional)
+cp .env.example .env  # optional: ANTHROPIC_API_KEY (or add the key later in Settings)
 make dev              # API :8000 + dashboard :5173 + demo shop :8765
 ```
 
@@ -60,23 +60,28 @@ Open the dashboard at http://127.0.0.1:5173 (API docs at http://127.0.0.1:8000/d
 
 ## Desktop app (local)
 
-QA Agent is local-first, so it runs well as a desktop app: one process serves the API + built dashboard, and your browser opens it. All work (Playwright browser, agent runs, DB, artifacts) happens on your machine.
+QA Agent is local-first, so it runs as a real desktop app: one process serves the API + built dashboard and opens a native window (WebView2 on Windows), with no browser tab or hosting involved. All work (Playwright browser, agent runs, DB, artifacts) happens on your machine.
 
 ```bash
-make desktop          # builds the dashboard, then starts and opens it
-# or
-cd backend && uv run qa desktop
+make desktop                              # builds the dashboard, then opens the app window
+cd backend && uv run --extra desktop qa desktop
 ```
 
-- Picks a free port automatically (default `127.0.0.1:8000`).
-- `qa desktop --no-browser` starts without opening the browser; `--port 8123` sets a preferred port.
-- Close the terminal (or Ctrl+C) to stop.
+- Native window by default; `--browser` opens your default browser instead, `--no-browser` starts the server only.
+- Picks a free port automatically (default `127.0.0.1:8000`); `--port 8123` sets a preferred port.
+- Everything closes when you close the window (or press Ctrl+C in the terminal).
 
-**Windows one-click:** double-click `qa-agent.bat` in the repo root. It installs/builds the dashboard on first run, then starts the app. To get a real desktop icon: right-click `qa-agent.bat` → **Send to → Desktop (create shortcut)**, then rename it and (optional) change the icon in the shortcut properties.
+**Windows one-click:** double-click `qa-agent.bat` in the repo root. First run installs the desktop runtime (`pywebview`) and builds the dashboard, then opens the app window. `qa-agent.bat --browser` opens a browser tab instead. For a desktop icon: right-click `qa-agent.bat` → **Send to → Desktop (create shortcut)**.
 
-**macOS/Linux shortcut:** create a launcher that runs `uv run --project backend qa desktop` in the repo directory.
+**macOS/Linux:** a launcher that runs `uv run --extra desktop --project backend qa desktop` in the repo directory (Linux needs GTK/Qt for the window; `--browser` always works).
 
 Everything stays on your device; no tunnel or hosting is needed for desktop use.
+
+## AI model key (set it in the app)
+
+Open **Settings → AI model key** and paste your Anthropic API key. It is stored locally in `data/settings.json` (git-ignored), shown only as `…last4`, and used for every run; no `.env` edit or restart needed. `Remove` deletes it. Without a key the agent still explores and applies deterministic oracles in offline heuristic mode.
+
+`ANTHROPIC_API_KEY` in the environment/.env still works if you prefer that; the Settings page shows which source is active.
 
 ## Docker
 
@@ -147,12 +152,12 @@ Copy `.env.example` to `.env`. Values are read by the backend and CLI.
 | `QA_AGENT_APPIUM_URL` | `http://127.0.0.1:4723` | Appium server URL for Android. |
 | `QA_AGENT_GITHUB_TOKEN` | *(empty)* | Token for GitHub Issues export. |
 | `QA_AGENT_GITHUB_REPO` | *(empty)* | `owner/repo` for GitHub Issues export. |
-| `QA_AGENT_API_TOKEN` | *(empty)* | Optional. When set, `/api` (except `/api/health`) and WebSocket live streams require this token (`X-QA-Agent-Token` / Bearer / `?token=`). Leave unset for local mode. |
+| `QA_AGENT_API_TOKEN` | *(empty)* | Optional. When set, `/api` (except `/api/health`) and WebSocket live streams require this token (`X-QA-Agent-Token` / Bearer / `?token=`) — except for direct `127.0.0.1`/`localhost` traffic, so the desktop app never asks. Leave unset for local mode. |
 | `QA_AGENT_CORS_ORIGINS` | *(empty)* | Optional comma-separated extra CORS origins. |
 
 Credentials for test accounts are referenced by env-var name in app configs (e.g. `username_env: QA_DEMO_USER`). The agent sees only placeholders like `{{env:QA_DEMO_USER}}`; the driver substitutes values at action time and the redactor scrubs them from persisted data.
 
-If `QA_AGENT_API_TOKEN` is set, the dashboard shows a **Connect to the backend** dialog on first load: enter the backend URL (leave empty when the backend serves the dashboard) and the token. It is stored in this browser’s `localStorage`.
+If the dashboard is reached from anywhere other than this machine (a tunnel, another device, a hosted Space) and `QA_AGENT_API_TOKEN` is set, it shows a **Connect to the backend** dialog on first load: enter the backend URL (leave empty when the backend serves the dashboard) and the token. It is stored in this browser's `localStorage`. Local `127.0.0.1` access skips the token entirely.
 
 ## App config (YAML)
 

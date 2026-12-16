@@ -67,6 +67,11 @@ class Settings(BaseSettings):
     cors_origins: str = ""
     # Optional API token. When set, /api (except /api/health) and WS require it (Bearer or X-QA-Agent-Token / ?token=).
     api_token: str = ""
+    # Requests arriving on this machine's own loopback host (Host: 127.0.0.1/localhost, not proxied) skip the
+    # token, so the local desktop app never asks for it. Tunnel/hosted traffic still needs it.
+    token_local_bypass: bool = True
+    # Stored by the dashboard (data/settings.json). Environment ANTHROPIC_API_KEY also works.
+    anthropic_api_key: str = ""
 
     @property
     def db_url(self) -> str:
@@ -75,8 +80,28 @@ class Settings(BaseSettings):
         return f"sqlite:///{(self.data_dir / 'qa_agent.db').as_posix()}"
 
     @property
+    def env_api_key(self) -> str:
+        return os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN") or ""
+
+    @property
     def anthropic_key_present(self) -> bool:
-        return bool(os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
+        return bool(self.anthropic_api_key.strip() or self.env_api_key)
+
+    @property
+    def anthropic_key_source(self) -> Literal["settings", "env", "none"]:
+        if self.anthropic_api_key.strip():
+            return "settings"
+        if self.env_api_key.strip():
+            return "env"
+        return "none"
+
+    @property
+    def anthropic_key_hint(self) -> str:
+        """Last 4 chars only, for 'is this the key I expect?' checks. Never the full key."""
+        key = self.anthropic_api_key.strip() or self.env_api_key.strip()
+        if not key:
+            return ""
+        return f"…{key[-4:]}" if len(key) >= 8 else "set"
 
     @property
     def effective_llm(self) -> str:
@@ -105,6 +130,8 @@ OVERRIDABLE = (
     "default_max_cost_usd",
     "fail_on_severity",
     "theme",
+    # Set from the dashboard (Settings -> AI model key); stored in <data_dir>/settings.json.
+    "anthropic_api_key",
 )
 
 

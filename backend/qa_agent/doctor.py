@@ -53,12 +53,15 @@ def check_playwright() -> dict[str, Any]:
 def check_api_key() -> dict[str, Any]:
     s = get_settings()
     if s.anthropic_key_present:
-        return _check("Anthropic API key", True, f"set (model {s.model}, effort {s.effort})")
+        src = "saved in the dashboard" if s.anthropic_key_source == "settings" else "from the environment"
+        return _check(
+            "Anthropic API key", True, f"set ({src}, ends {s.anthropic_key_hint or '--'}; model {s.model})"
+        )
     return _check(
         "Anthropic API key",
         None,
         "not set — runs use the offline heuristic explorer (no semantic judgments)",
-        "export ANTHROPIC_API_KEY=… or add it to .env",
+        "add it in the dashboard: Settings → AI model key",
         required=False,
     )
 

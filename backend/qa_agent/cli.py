@@ -468,34 +468,63 @@ def _pick_port(host: str, preferred: int) -> int:
     return preferred
 
 
+def _wait_until_ready(url: str, timeout_s: float = 60.0) -> bool:
+    import time
+    import urllib.request
+
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        try:
+            urllib.request.urlopen(f"{url}api/health", timeout=1)
+            return True
+        except Exception:
+            time.sleep(0.15)
+    return False
+
+
 def _open_browser_when_ready(url: str) -> None:
     """Wait for the server health endpoint, then open the dashboard in the default browser."""
     import threading
-    import time
-    import urllib.request
     import webbrowser
 
     def worker() -> None:
-        for _ in range(240):  # up to ~60s
-            try:
-                urllib.request.urlopen(f"{url}api/health", timeout=1)
-                webbrowser.open(url)
-                return
-            except Exception:
-                time.sleep(0.25)
+        if _wait_until_ready(url):
+            webbrowser.open(url)
 
     threading.Thread(target=worker, name="qa-open-browser", daemon=True).start()
+
+
+def _start_server_in_thread(app: object, host: str, port: int) -> tuple[object, object]:
+    """Run uvicorn off the main thread so the GUI toolkit can own it (pywebview requires this)."""
+    import threading
+
+    import uvicorn
+
+    class _Server(uvicorn.Server):
+        def install_signal_handlers(self) -> None:  # only legal on the main thread
+            pass
+
+    server = _Server(uvicorn.Config(app, host=host, port=port, log_level="warning"))  # type: ignore[arg-type]
+    thread = threading.Thread(target=server.run, name="qa-server", daemon=True)
+    thread.start()
+    return server, thread
 
 
 @app.command()
 def desktop(
     port: int = typer.Option(8000, help="Preferred port (a free port is picked if busy)."),
-    no_browser: bool = typer.Option(False, "--no-browser", help="Don't open the browser automatically."),
+    window: bool = typer.Option(
+        True,
+        "--window/--browser",
+        help="Open a native app window (needs `uv sync --extra desktop`) or just your browser.",
+    ),
+    no_browser: bool = typer.Option(False, "--no-browser", help="Start the server only, no window."),
 ) -> None:
-    """Run QA Agent as a local desktop app: serves the dashboard and opens your browser.
+    """Run QA Agent as a desktop app on this machine.
 
-    Everything runs on this machine (browser automation, DB and artifacts under data/ and runs/).
-    Close the terminal / press Ctrl+C to stop.
+    Serves the dashboard, then opens it in a native window (WebView2 on Windows) or your default
+    browser. Everything runs locally: Playwright, the database in data/ and artifacts in runs/.
+    Closing the window (or Ctrl+C) stops it.
     """
     import uvicorn
 
@@ -515,16 +544,47 @@ def desktop(
     url = f"http://{host}:{chosen}/"
     if sys.platform == "win32":
         asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())  # type: ignore[attr-defined]
-    console.print(f"[bold]QA Agent[/bold] desktop on [cyan]{url}[/cyan]")
+    console.print(f"[bold]QA Agent[/bold] on [cyan]{url}[/cyan]")
     console.print(f"[dim]Data: {settings.data_dir}  Artifacts: {settings.runs_dir}[/dim]")
     if settings.api_token.strip():
         console.print(
-            "[yellow]API token required[/yellow]: QA_AGENT_API_TOKEN is set. The dashboard will ask for it "
-            "(paste the value from .env). For local-only use, unset QA_AGENT_API_TOKEN in .env."
+            f"[dim]QA_AGENT_API_TOKEN is set: this machine ({host}) needs no token; tunnels and other "
+            "devices still do.[/dim]"
+        )
+    if not settings.anthropic_key_present:
+        console.print(
+            "[dim]No AI model key yet - add it in the dashboard under Settings -> AI model key "
+            "(offline heuristic mode works without one).[/dim]"
         )
     console.print("[dim]Use against staging/test environments with test accounts only. Ctrl+C to stop.[/dim]")
-    if not no_browser:
-        _open_browser_when_ready(url)
+
+    if no_browser:
+        uvicorn.run(create_app(serve_frontend=True), host=host, port=chosen, log_level="warning")
+        return
+
+    if window:
+        try:
+            import webview
+        except ImportError:
+            console.print(
+                "[yellow]Native window unavailable[/yellow] (pywebview not installed) - opening the browser.\n"
+                "  Enable it once with: uv sync --extra desktop"
+            )
+        else:
+            server, thread = _start_server_in_thread(create_app(serve_frontend=True), host, chosen)
+            if not _wait_until_ready(url):
+                server.should_exit = True  # type: ignore[attr-defined]
+                err.print("[red]Server did not start.[/red] See the log above.")
+                raise typer.Exit(EXIT_RUN_ERROR)
+            webview.create_window("QA Agent", url, width=1440, height=900, min_size=(980, 620))
+            try:
+                webview.start()  # blocks until the window is closed
+            finally:
+                server.should_exit = True  # type: ignore[attr-defined]
+                thread.join(timeout=10)  # type: ignore[attr-defined]
+            return
+
+    _open_browser_when_ready(url)
     uvicorn.run(create_app(serve_frontend=True), host=host, port=chosen, log_level="warning")
 
 
@@ -556,8 +616,8 @@ def serve(
     )
     if settings.api_token.strip():
         console.print(
-            "[yellow]API token required[/yellow]: QA_AGENT_API_TOKEN is set. Clients must send it "
-            "(the dashboard shows a Connect dialog). Unset it for local-only use."
+            "[yellow]API token required[/yellow]: QA_AGENT_API_TOKEN is set. Clients on this machine "
+            "(127.0.0.1/localhost) skip it; remote/tunnel clients must send it (the dashboard shows a Connect dialog)."
         )
     uvicorn.run(create_app(serve_frontend=not no_frontend), host=host, port=port, log_level="info")
 

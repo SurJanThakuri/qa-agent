@@ -111,6 +111,7 @@ class AnthropicLLM:
         max_retries: int = 5,
         base_delay: float = 1.0,
         client: Any = None,
+        api_key: str | None = None,
         sleep: Callable[[float], Any] = asyncio.sleep,
     ) -> None:
         self.model = model
@@ -122,7 +123,10 @@ class AnthropicLLM:
             import anthropic
 
             # we do our own retry/backoff so it is visible in run logs and testable
-            client = anthropic.AsyncAnthropic(max_retries=0, timeout=120)
+            kwargs: dict[str, Any] = {"max_retries": 0, "timeout": 120}
+            if api_key:
+                kwargs["api_key"] = api_key
+            client = anthropic.AsyncAnthropic(**kwargs)
         self._client = client
 
     async def complete(self, req: LLMRequest) -> LLMResponse:
@@ -252,10 +256,15 @@ def create_llm(kind: str | None = None, model: str | None = None, effort: str | 
     if kind == "anthropic":
         if not s.anthropic_key_present:
             raise LLMError(
-                "ANTHROPIC_API_KEY is not set. Set it in the environment or .env, or use the offline "
-                "heuristic mode (QA_AGENT_LLM=heuristic / --llm heuristic)."
+                "No Anthropic API key. Add one in the dashboard (Settings -> AI model key), or set "
+                "ANTHROPIC_API_KEY in the environment, or use the offline heuristic mode "
+                "(QA_AGENT_LLM=heuristic / --llm heuristic)."
             )
-        return AnthropicLLM(model=model or s.model, effort=effort or s.effort)
+        return AnthropicLLM(
+            model=model or s.model,
+            effort=effort or s.effort,
+            api_key=s.anthropic_api_key.strip() or None,
+        )
     if kind in ("heuristic", "mock"):
         from qa_agent.agent.heuristic import HeuristicLLM
 

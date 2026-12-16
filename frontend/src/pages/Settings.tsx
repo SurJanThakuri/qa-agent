@@ -19,6 +19,8 @@ export function SettingsPage() {
   const [tokenSaved, setTokenSaved] = useState(false);
   const [apiBase, setApiBaseState] = useState(() => getApiBase());
   const [apiBaseSaved, setApiBaseSaved] = useState(false);
+  const [apiKey, setApiKey] = useState("");
+  const [keySaved, setKeySaved] = useState<"saved" | "cleared" | null>(null);
   useEffect(() => {
     if (settings.data) setForm(settings.data);
   }, [settings.data]);
@@ -44,9 +46,24 @@ export function SettingsPage() {
   });
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setForm((f) => ({ ...f, [k]: v }));
 
+  const saveKey = useMutation({
+    mutationFn: (value: string) =>
+      api<Settings>("/api/settings", { method: "PUT", json: { anthropic_api_key: value } }),
+    onSuccess: (s, value) => {
+      qc.setQueryData(["settings"], s);
+      setApiKey("");
+      setKeySaved(value ? "saved" : "cleared");
+      qc.invalidateQueries({ queryKey: ["overview"] });
+      qc.invalidateQueries({ queryKey: ["doctor"] });
+    },
+  });
+
   return (
     <div className="max-w-3xl space-y-4">
-      <PageHeader title="Settings" description="Model, budgets and appearance. Secrets live in environment variables / .env." />
+      <PageHeader
+        title="Settings"
+        description="Model, API key, budgets and appearance. The key and preferences are stored on this device."
+      />
       {settings.error && <ErrorState error={settings.error} />}
       <Card>
         <CardHeader>
@@ -58,15 +75,64 @@ export function SettingsPage() {
           ) : (
             <>
               <p className="flex items-center gap-2 text-sm" data-testid="api-key-status">
-                <KeyRound className="size-4" />
                 {settings.data.api_key_present ? (
-                  <span className="text-emerald-700 dark:text-emerald-300">API key configured (hidden)</span>
+                  <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
+                ) : (
+                  <KeyRound className="size-4 text-amber-600 dark:text-amber-400" />
+                )}
+                {settings.data.api_key_present ? (
+                  <span className="text-emerald-700 dark:text-emerald-300">
+                    API key configured
+                    {settings.data.api_key_hint && <span className="font-mono"> {settings.data.api_key_hint}</span>}
+                    {settings.data.api_key_source === "settings" && " — saved in this app"}
+                    {settings.data.api_key_source === "env" && " — from ANTHROPIC_API_KEY in your environment"}
+                  </span>
                 ) : (
                   <span className="text-amber-700 dark:text-amber-300">
-                    No API key — set <code className="font-mono">ANTHROPIC_API_KEY</code> in the environment or .env and restart.
+                    No API key yet — runs use the offline heuristic explorer. Paste your Anthropic key below to let the agent
+                    think for itself.
                   </span>
                 )}
               </p>
+              <div className="flex items-end gap-2">
+                <Field label="Anthropic API key" htmlFor="anthropic-key" className="flex-1">
+                  <Input
+                    id="anthropic-key"
+                    type="password"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={apiKey}
+                    onChange={(e) => {
+                      setApiKey(e.target.value);
+                      setKeySaved(null);
+                    }}
+                    placeholder={settings.data.api_key_present ? "•••••••• (enter a new key to replace)" : "sk-ant-…"}
+                  />
+                </Field>
+                <Button
+                  variant="secondary"
+                  disabled={!apiKey.trim() || saveKey.isPending}
+                  onClick={() => saveKey.mutate(apiKey.trim())}
+                >
+                  {saveKey.isPending ? "Saving…" : "Save key"}
+                </Button>
+                {settings.data.api_key_source === "settings" && (
+                  <Button variant="ghost" disabled={saveKey.isPending} onClick={() => saveKey.mutate("")}>
+                    Remove
+                  </Button>
+                )}
+              </div>
+              <p className="text-xs text-fg-muted">
+                Stored on this device in <code className="font-mono">data/settings.json</code>; only sent to
+                api.anthropic.com. Never committed to git and never shown again after saving.
+              </p>
+              {keySaved === "saved" && (
+                <div className="flex items-center gap-2 text-xs text-emerald-600">
+                  <CheckCircle2 className="size-3.5" /> API key saved.
+                </div>
+              )}
+              {keySaved === "cleared" && <span className="text-xs text-fg-muted">API key removed.</span>}
+              {saveKey.error && <ErrorState error={saveKey.error} />}
               <div className="grid grid-cols-3 gap-3">
                 <Field label="Model" htmlFor="model">
                   <Input id="model" className="font-mono" value={form.model ?? ""} onChange={(e) => set("model", e.target.value)} />
@@ -143,7 +209,8 @@ export function SettingsPage() {
         <CardContent className="space-y-3">
           <p className="text-xs text-fg-muted">
             For a split deploy (Vercel frontend + tunnel/backend), set the backend URL. Leave empty when the dashboard is served by the
-            backend itself. The token is only needed when the server sets <code className="font-mono">QA_AGENT_API_TOKEN</code>.
+            backend itself. The token is only needed when you reach the server from another machine or a tunnel (local{" "}
+            <code className="font-mono">127.0.0.1</code> access skips it).
           </p>
           <div className="flex items-end gap-2">
             <Field label="Backend API URL" htmlFor="api-base" className="flex-1">

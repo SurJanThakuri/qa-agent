@@ -20,9 +20,21 @@ if not exist "frontend\dist\index.html" (
   popd
 )
 
+set "MODE=%*"
+if "%MODE%"=="" set "MODE=--window"
+
 echo.
-echo   Starting QA Agent (local desktop mode)...
-echo   The dashboard opens in your browser. Close this window to stop.
+echo   Starting QA Agent in a desktop window...
+echo   Close the window to stop it. Use "qa-agent.bat --browser" for a browser tab instead.
 echo.
-uv run --project backend qa desktop
-pause
+
+uv sync --extra desktop --project backend
+if errorlevel 1 (
+  echo.
+  echo   Could not prepare the desktop runtime. See the error above.
+  pause
+  exit /b 1
+)
+
+start "" /min cmd /c "uv run --extra desktop --project backend qa desktop %MODE%"
+exit /b 0
