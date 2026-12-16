@@ -1,4 +1,5 @@
 import { Route, Routes } from "react-router-dom";
+import { ConnectionGate } from "@/components/ConnectionGate";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { Layout } from "@/components/Layout";
 import { OverviewPage } from "@/pages/Overview";
@@ -22,6 +23,7 @@ function LiveRoute() {
 export function App() {
   return (
     <ErrorBoundary>
+      <ConnectionGate />
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<OverviewPage />} />

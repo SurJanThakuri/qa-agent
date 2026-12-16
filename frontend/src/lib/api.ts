@@ -97,6 +97,10 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
     data = text;
   }
   if (!res.ok) {
+    if (res.status === 401) {
+      // Let the UI prompt for the backend URL / API token (see ConnectionGate).
+      window.dispatchEvent(new CustomEvent("qa:unauthorized"));
+    }
     const detail = (data as { detail?: unknown } | undefined)?.detail ?? data;
     throw new ApiError(res.status, messageFrom(detail, `${res.status} ${res.statusText}`), data);
   }

@@ -448,6 +448,81 @@ def cases_sync() -> None:
 # ------------------------------------------------------------------ serve / doctor
 
 
+def _port_free(host: str, port: int) -> bool:
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        try:
+            s.bind((host, port))
+        except OSError:
+            return False
+    return True
+
+
+def _pick_port(host: str, preferred: int) -> int:
+    if _port_free(host, preferred):
+        return preferred
+    for p in range(preferred + 1, preferred + 50):
+        if _port_free(host, p):
+            return p
+    return preferred
+
+
+def _open_browser_when_ready(url: str) -> None:
+    """Wait for the server health endpoint, then open the dashboard in the default browser."""
+    import threading
+    import time
+    import urllib.request
+    import webbrowser
+
+    def worker() -> None:
+        for _ in range(240):  # up to ~60s
+            try:
+                urllib.request.urlopen(f"{url}api/health", timeout=1)
+                webbrowser.open(url)
+                return
+            except Exception:
+                time.sleep(0.25)
+
+    threading.Thread(target=worker, name="qa-open-browser", daemon=True).start()
+
+
+@app.command()
+def desktop(
+    port: int = typer.Option(8000, help="Preferred port (a free port is picked if busy)."),
+    no_browser: bool = typer.Option(False, "--no-browser", help="Don't open the browser automatically."),
+) -> None:
+    """Run QA Agent as a local desktop app: serves the dashboard and opens your browser.
+
+    Everything runs on this machine (browser automation, DB and artifacts under data/ and runs/).
+    Close the terminal / press Ctrl+C to stop.
+    """
+    import uvicorn
+
+    from qa_agent.api.app import create_app
+
+    settings = get_settings()
+    dist = settings.frontend_dist
+    if not (dist / "index.html").exists():
+        err.print(
+            "[yellow]Dashboard build not found.[/yellow] Build it once with:\n"
+            "  cd frontend && npm install && npm run build\n"
+            "Then run `qa desktop` again."
+        )
+        raise typer.Exit(EXIT_USAGE)
+    host = "127.0.0.1"
+    chosen = _pick_port(host, port)
+    url = f"http://{host}:{chosen}/"
+    if sys.platform == "win32":
+        asyncio.set_event_loop_policy(asyncio.WindowsProactorEventLoopPolicy())  # type: ignore[attr-defined]
+    console.print(f"[bold]QA Agent[/bold] desktop on [cyan]{url}[/cyan]")
+    console.print(f"[dim]Data: {settings.data_dir}  Artifacts: {settings.runs_dir}[/dim]")
+    console.print("[dim]Use against staging/test environments with test accounts only. Ctrl+C to stop.[/dim]")
+    if not no_browser:
+        _open_browser_when_ready(url)
+    uvicorn.run(create_app(serve_frontend=True), host=host, port=chosen, log_level="warning")
+
+
 @app.command()
 def serve(
     host: str = typer.Option("127.0.0.1"),

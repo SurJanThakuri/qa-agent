@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import socket
 import sys
 import threading
@@ -14,6 +15,11 @@ import uvicorn
 
 REPO = Path(__file__).resolve().parents[2]
 DEMO = REPO / "demo-apps" / "buggy-shop-web" / "server.py"
+
+# Tests must not depend on the developer's .env: a local QA_AGENT_API_TOKEN would make every
+# TestClient request 401. Empty values win over .env because load_dotenv(override=False) is used.
+for _key in ("QA_AGENT_API_TOKEN", "QA_AGENT_CORS_ORIGINS"):
+    os.environ[_key] = ""
 
 
 def _load_demo_module():  # type: ignore[no-untyped-def]

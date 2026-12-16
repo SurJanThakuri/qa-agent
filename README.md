@@ -58,6 +58,26 @@ Open the dashboard at http://127.0.0.1:5173 (API docs at http://127.0.0.1:8000/d
 4. Triage findings (Confirm / Dismiss / Mark fixed). Dismissed findings are not reported again for that app.
 5. Generate a report (Bug / Test execution / Accessibility audit / Release readiness) as HTML, Markdown, or PDF.
 
+## Desktop app (local)
+
+QA Agent is local-first, so it runs well as a desktop app: one process serves the API + built dashboard, and your browser opens it. All work (Playwright browser, agent runs, DB, artifacts) happens on your machine.
+
+```bash
+make desktop          # builds the dashboard, then starts and opens it
+# or
+cd backend && uv run qa desktop
+```
+
+- Picks a free port automatically (default `127.0.0.1:8000`).
+- `qa desktop --no-browser` starts without opening the browser; `--port 8123` sets a preferred port.
+- Close the terminal (or Ctrl+C) to stop.
+
+**Windows one-click:** double-click `qa-agent.bat` in the repo root. It installs/builds the dashboard on first run, then starts the app. To get a real desktop icon: right-click `qa-agent.bat` → **Send to → Desktop (create shortcut)**, then rename it and (optional) change the icon in the shortcut properties.
+
+**macOS/Linux shortcut:** create a launcher that runs `uv run --project backend qa desktop` in the repo directory.
+
+Everything stays on your device; no tunnel or hosting is needed for desktop use.
+
 ## Docker
 
 Runs the API + built dashboard and the demo shop:
@@ -131,6 +151,8 @@ Copy `.env.example` to `.env`. Values are read by the backend and CLI.
 | `QA_AGENT_CORS_ORIGINS` | *(empty)* | Optional comma-separated extra CORS origins. |
 
 Credentials for test accounts are referenced by env-var name in app configs (e.g. `username_env: QA_DEMO_USER`). The agent sees only placeholders like `{{env:QA_DEMO_USER}}`; the driver substitutes values at action time and the redactor scrubs them from persisted data.
+
+If `QA_AGENT_API_TOKEN` is set, the dashboard shows a **Connect to the backend** dialog on first load: enter the backend URL (leave empty when the backend serves the dashboard) and the token. It is stored in this browser’s `localStorage`.
 
 ## App config (YAML)
 

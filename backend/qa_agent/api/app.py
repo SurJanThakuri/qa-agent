@@ -56,6 +56,7 @@ def create_app(serve_frontend: bool = True) -> FastAPI:
             except HTTPException as e:
                 return JSONResponse({"detail": e.detail}, status_code=e.status_code)
         return await call_next(request)
+
     # reports before runs: POST /api/runs/{id}/reports must win over /api/runs/{id}/{action}
     for r in (
         apps.router,
