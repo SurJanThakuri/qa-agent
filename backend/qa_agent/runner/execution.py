@@ -13,6 +13,7 @@ from typing import Any
 
 from sqlalchemy import select
 
+from qa_agent import credentials
 from qa_agent.agent.explorer import run_exploration
 from qa_agent.agent.llm import LLMClient, LLMError, create_llm
 from qa_agent.agent.loop import AgentSession, RunAborted, RunControl, SessionConfig
@@ -129,7 +130,9 @@ async def execute_run(
             raise ValueError(f"run {run_id} not found")
         app = s.get(App, run.app_id)
         assert app is not None
-        cfg = repo.app_config(app)
+        cfg = repo.app_config(app, s)
+        creds = repo.credentials_for(s, app.id)
+        run_secrets = credentials.build_run_secrets(creds, run.id)
         known = repo.known_issues(s, app.id)
         app_map = repo.load_app_map(s, app.id, run.platform)
         run_dir = Path(settings.runs_dir) / run.id
@@ -168,6 +171,7 @@ async def execute_run(
             run_dir=run_dir,
             headless=settings.headless,
             secret_names=cfg.secret_env_names(),
+            secret_values=run_secrets.values,
         )
         session = AgentSession(
             driver,
@@ -185,6 +189,7 @@ async def execute_run(
             control=control,
             app_map=app_map,
             settings=settings,
+            secret_values=run_secrets.values,
         )
         await session.start()
         with db_session() as s:

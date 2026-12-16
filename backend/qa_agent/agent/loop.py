@@ -12,7 +12,7 @@ import json
 import logging
 import time
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
@@ -187,6 +187,7 @@ class AgentSession:
         app_map: AppMap | None = None,
         oracles: list[Oracle] | None = None,
         settings: Settings | None = None,
+        secret_values: Mapping[str, str | Callable[[], str]] | None = None,
     ) -> None:
         self.driver = driver
         self.llm = llm
@@ -199,7 +200,10 @@ class AgentSession:
         self.app_map.reset_run_counters()
         self.oracles = oracles if oracles is not None else default_oracles(driver.platform, cfg.visual_checks)
         self.findings = FindingStore(cfg.known_issues)
-        self.redact = Redactor(app.secret_env_names())
+        self.redact = Redactor(
+            app.secret_env_names(),
+            extra_values=[v for v in (secret_values or {}).values() if isinstance(v, str)],
+        )
         self.steps: list[StepRecord] = []
         self.usage = Usage()
         self.started = time.monotonic()
@@ -248,6 +252,11 @@ class AgentSession:
             self.environment = {"platform": self.driver.platform}
         if self.app.web and self.driver.platform == "web":
             self.start_url = self.app.web.base_url + self.app.web.start_path
+        if self.app.test_accounts:
+            # which logins this run could use (names only; values never leave the driver)
+            self.environment["accounts"] = [
+                {"name": a.name, "mode": a.mode, "kind": a.identifier_kind} for a in self.app.test_accounts
+            ]
         await self.status("running")
 
     async def stop(self) -> None:
@@ -426,14 +435,26 @@ class AgentSession:
     def _accounts_text(self) -> str:
         lines = []
         for a in self.app.test_accounts:
-            parts = [f"- {a.name}:"]
+            bits = []
             if a.username_env:
-                parts.append(f"username {{{{env:{a.username_env}}}}}")
+                bits.append(f"{a.identifier_kind or 'username'} {{{{env:{a.username_env}}}}}")
             if a.password_env:
-                parts.append(f"password {{{{env:{a.password_env}}}}}")
+                bits.append(f"password {{{{env:{a.password_env}}}}}")
+            if a.otp_env:
+                bits.append(f"one-time code {{{{env:{a.otp_env}}}}}")
             if a.description:
-                parts.append(f"({a.description})")
-            lines.append(" ".join(parts))
+                bits.append(f"({a.description})")
+            head = (
+                f"- {a.name}: SIGN UP for a new account with"
+                if a.mode == "signup"
+                else f"- {a.name}: log in with"
+            )
+            lines.append(f"{head} {', '.join(bits)}")
+        if any(a.mode == "signup" for a in self.app.test_accounts):
+            lines.append(
+                "Accounts marked SIGN UP do not exist yet: open the sign-up screen and register them. "
+                "Their values are unique to this run, so never reuse them in a later run."
+            )
         return "\n".join(lines)
 
     def build_request(

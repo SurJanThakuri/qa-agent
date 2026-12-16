@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AppWindow, Pencil, Plus, Trash2 } from "lucide-react";
+import { AppWindow, KeyRound, Pencil, Plus, Trash2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useApps } from "@/lib/queries";
 import type { AppConfig, AppRow, Platform } from "@/lib/types";
@@ -9,6 +9,7 @@ import { splitList, timeAgo } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card, Field, Input, Select, Textarea } from "@/components/ui/primitives";
 import { Sheet } from "@/components/ui/sheet";
+import { CredentialsSheet } from "@/components/CredentialsSheet";
 import { EmptyState, ErrorState, LoadingRows, PageHeader } from "@/components/states";
 import { Tag } from "@/components/badges";
 
@@ -200,9 +201,11 @@ export function AppForm({ initial, appId, onDone }: { initial: AppFormState; app
           </div>
         </Section>
       )}
-      <Section title="Test accounts">
+      <Section title="Test accounts (env vars, optional)">
         <p className="text-xs text-fg-muted">
-          Reference credentials by <strong>environment variable name</strong> — values are never stored or shown to the model.
+          Prefer <strong>Logins</strong> on the app card: values are stored in this app, support email / username / phone and
+          password / one-time code, and can create a fresh account per run. This section is for credentials you keep in
+          environment variables — reference them by name; values are never stored or shown to the model.
         </p>
         {f.accounts.map((a, i) => (
           <div key={i} className="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-2">
@@ -281,6 +284,7 @@ export function AppsPage() {
   const apps = useApps();
   const qc = useQueryClient();
   const [editing, setEditing] = useState<{ app?: AppRow } | null>(null);
+  const [loginsFor, setLoginsFor] = useState<AppRow | null>(null);
   const del = useMutation({
     mutationFn: (id: string) => api(`/api/apps/${id}`, { method: "DELETE" }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["apps"] }),
@@ -325,12 +329,16 @@ export function AppsPage() {
               <div className="mt-3 flex gap-4 text-xs text-fg-muted">
                 <span>{a.run_count ?? 0} runs</span>
                 <span>{a.open_findings ?? 0} open findings</span>
+                <span>{a.credential_count ? `${a.credential_count} logins` : "no logins"}</span>
                 <span>guard: {a.config.destructive?.mode}</span>
                 <span className="ml-auto">updated {timeAgo(a.updated_at)}</span>
               </div>
               <div className="mt-3 flex gap-2">
                 <Button asChild size="sm">
                   <Link to={`/runs/new?app=${a.id}`}>Run</Link>
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => setLoginsFor(a)}>
+                  <KeyRound /> Logins
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => setEditing({ app: a })}>
                   <Pencil /> Edit
@@ -365,6 +373,14 @@ export function AppsPage() {
           />
         )}
       </Sheet>
+      {loginsFor && (
+        <CredentialsSheet
+          appId={loginsFor.id}
+          appName={loginsFor.name}
+          open
+          onOpenChange={(o) => !o && setLoginsFor(null)}
+        />
+      )}
     </div>
   );
 }

@@ -89,6 +89,42 @@ def test_apps_crud_and_validation(client: TestClient) -> None:
     assert client.get(f"/api/apps/{app['id']}").status_code == 404
 
 
+def test_dashboard_login_reaches_the_run(client: TestClient) -> None:
+    """A login entered in the dashboard is exposed to the agent as placeholders, never as values."""
+    url = client.demo_url  # type: ignore[attr-defined]
+    app = client.post("/api/apps", json=app_body(url, "Login App")).json()
+    cred = client.post(
+        f"/api/apps/{app['id']}/credentials",
+        json={
+            "name": "shopper",
+            "mode": "signup",
+            "identifier_kind": "email",
+            "identifier": "qa+{run}@shop.dev",
+            "secret_kind": "password",
+            "secret": "S3cret-Pass-1",
+        },
+    )
+    assert cred.status_code == 201, cred.text
+    run = client.post(
+        "/api/runs",
+        json={
+            "app_id": app["id"],
+            "mode": "explore",
+            "charter": "Sign in with the test account",
+            "budgets": {"max_steps": 5},
+            "llm": "heuristic",
+        },
+    ).json()
+    done = wait_done(client, run["id"])
+    assert done["status"] == "completed", done
+    accounts = done["environment"]["accounts"]
+    assert any(a["name"] == "shopper" and a["mode"] == "signup" for a in accounts), accounts
+    blob = client.get(f"/api/runs/{run['id']}/steps").text + client.get(f"/api/runs/{run['id']}").text
+    assert "S3cret-Pass-1" not in blob
+    assert "qa+{" not in blob  # the pattern itself is expanded, never persisted
+    assert client.delete(f"/api/apps/{app['id']}").status_code == 204
+
+
 def test_explore_run_live_findings_triage_reports(client: TestClient) -> None:
     url = client.demo_url  # type: ignore[attr-defined]
     app = client.post("/api/apps", json=app_body(url)).json()

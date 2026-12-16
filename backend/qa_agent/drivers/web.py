@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 from urllib.parse import urljoin
@@ -79,6 +79,7 @@ class WebDriver:
         record_video: bool = True,
         record_har: bool = True,
         secret_names: list[str] | None = None,
+        secret_values: Mapping[str, str | Callable[[], str]] | None = None,
         on_blocked_navigation: Callable[[str], None] | None = None,
     ) -> None:
         self.run_dir = run_dir
@@ -86,6 +87,7 @@ class WebDriver:
         self.record_video = record_video and run_dir is not None
         self.record_har = record_har and run_dir is not None
         self.secret_names = secret_names
+        self.secret_values = secret_values
         self.on_blocked_navigation = on_blocked_navigation
         self.app: AppConfig | None = None
         self._pw: Any = None
@@ -406,7 +408,7 @@ class WebDriver:
                 raise DriverError("tap needs element_id or x,y")
         elif t == "type":
             loc = self._locator(a.element_id)
-            text = resolve_placeholders(a.text, self.secret_names)
+            text = resolve_placeholders(a.text, self.secret_names, self.secret_values)
             if a.clear_first:
                 await loc.fill(text, timeout=5000)
             else:

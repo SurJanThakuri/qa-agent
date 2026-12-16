@@ -61,7 +61,7 @@ flowchart LR
 - **Explorer/scripted** (`explorer.py`, `scripted.py`) — exploratory runs and YAML scripted runs (with `explore_after` hybrid).
 - **App map** (`app_map.py`) — fingerprints screens/states and records transitions for coverage.
 - **Attacks/personas** (`attacks.py`, `heuristic.py`) — input-attack library and persona-driven exploration hints.
-- **Safety** (`qa_agent/safety.py`) — allowed-host enforcement, destructive-action guard, and secret redaction.
+- **Safety** (`qa_agent/safety.py`) - allowed-host enforcement, destructive-action guard, and secret redaction. `qa_agent/credentials.py` turns dashboard-entered test logins into `{{env:…}}` placeholders (login or create-account-per-run patterns, password/one-time code/TOTP).
 
 ### Oracles (`backend/qa_agent/oracles/`)
 Deterministic detectors run on every observation (common/web/android): HTTP 5xx, resource 4xx, console errors, page crashes, broken images/links, missing alt/labels, no-op actions, stuck loading, etc. Findings carry severity, confidence, evidence, and repro steps. LLM judgment is used only where semantics matter.

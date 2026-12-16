@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type {
   AppRow,
+  Credential,
   DoctorCheck,
   ExporterInfo,
   Finding,
@@ -53,6 +54,13 @@ export const useExporters = () =>
 
 export const useTestCases = () => useQuery({ queryKey: ["test-cases"], queryFn: () => api<TestCaseRow[]>("/api/test-cases") });
 export const useSuites = () => useQuery({ queryKey: ["suites"], queryFn: () => api<Suite[]>("/api/suites") });
+
+export const useCredentials = (appId: string | undefined, enabled = true) =>
+  useQuery({
+    queryKey: ["credentials", appId],
+    queryFn: () => api<Credential[]>(`/api/apps/${appId}/credentials`),
+    enabled: !!appId && enabled,
+  });
 
 export const useReports = (runId?: string) =>
   useQuery({

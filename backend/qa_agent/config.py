@@ -229,8 +229,13 @@ class IOSConfig(BaseModel):
 class TestAccount(BaseModel):
     __test__ = False  # not a pytest class
     name: str
+    # identifier kind for prompts ("log in with the email in {{env:...}}")
+    identifier_kind: Literal["email", "username", "phone"] | None = None
     username_env: str | None = None
     password_env: str | None = None
+    otp_env: str | None = None
+    # login: reuse the account; signup: create a new one per run (identifier may be a pattern)
+    mode: Literal["login", "signup"] = "login"
     description: str = ""
 
 
@@ -264,7 +269,7 @@ class AppConfig(BaseModel):
     def secret_env_names(self) -> list[str]:
         names: list[str] = []
         for acct in self.test_accounts:
-            names += [n for n in (acct.username_env, acct.password_env) if n]
+            names += [n for n in (acct.username_env, acct.password_env, acct.otp_env) if n]
         return names
 
     def allowed_hosts(self) -> list[str]:

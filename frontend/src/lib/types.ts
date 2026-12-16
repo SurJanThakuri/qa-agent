@@ -58,8 +58,11 @@ export interface AppConfig {
   ios?: unknown;
   test_accounts: {
     name: string;
+    identifier_kind?: "email" | "username" | "phone" | null;
     username_env?: string | null;
     password_env?: string | null;
+    otp_env?: string | null;
+    mode?: "login" | "signup";
     description?: string;
   }[];
   destructive: { keywords: string[]; mode: "ask" | "skip" | "allow"; approval_timeout_s?: number };
@@ -78,6 +81,7 @@ export interface AppRow {
   updated_at: number;
   run_count?: number;
   open_findings?: number;
+  credential_count?: number;
 }
 
 export interface Budget {
@@ -294,6 +298,27 @@ export interface Settings {
   data_dir: string;
   version: string;
 }
+export type IdentifierKind = "email" | "username" | "phone";
+export type SecretKind = "password" | "otp" | "totp";
+export type AccountMode = "login" | "signup";
+
+/** A test login stored for an app (values are never returned; only masks). */
+export interface Credential {
+  id: string;
+  app_id: string;
+  name: string;
+  mode: AccountMode;
+  identifier_kind: IdentifierKind;
+  identifier_masked: string;
+  identifier_is_pattern: boolean;
+  secret_kind: SecretKind;
+  has_secret: boolean;
+  notes: string;
+  placeholders: { identifier: string; password: string | null; otp: string | null };
+  created_at: number;
+  updated_at: number;
+}
+
 export interface DoctorCheck {
   name: string;
   ok: boolean | null;

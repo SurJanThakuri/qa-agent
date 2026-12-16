@@ -8,16 +8,35 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from qa_agent import credentials
 from qa_agent.agent.app_map import AppMap
 from qa_agent.agent.scripted import TestCase, load_suites, load_test_cases, parse_test_case
 from qa_agent.config import AppConfig
-from qa_agent.db.models import App, AppMapRow, FindingRow, ReportRow, Run, Step, SuiteRow, TestCaseRow
+from qa_agent.db.models import (
+    App,
+    AppMapRow,
+    Credential,
+    FindingRow,
+    ReportRow,
+    Run,
+    Step,
+    SuiteRow,
+    TestCaseRow,
+)
 from qa_agent.reporting.findings import Finding
 
 
-def app_config(app: App) -> AppConfig:
+def app_config(app: App, s: Session | None = None) -> AppConfig:
     cfg = AppConfig.model_validate({**app.config, "name": app.name})
+    if s is not None:
+        cfg.test_accounts.extend(credentials.to_test_accounts(credentials_for(s, app.id)))
     return cfg
+
+
+def credentials_for(s: Session, app_id: str) -> list[Credential]:
+    return list(
+        s.scalars(select(Credential).where(Credential.app_id == app_id).order_by(Credential.created_at)).all()
+    )
 
 
 def app_dict(app: App) -> dict[str, Any]:

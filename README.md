@@ -83,6 +83,19 @@ Open **Settings → AI model key** and paste your Anthropic API key. It is store
 
 `ANTHROPIC_API_KEY` in the environment/.env still works if you prefer that; the Settings page shows which source is active.
 
+## Test logins (per app)
+
+Apps → **Logins** on an app card stores the credentials the agent should use:
+
+| | |
+|---|---|
+| **Existing account** | email / username / phone + password, a one-time code, or an authenticator (TOTP) seed |
+| **Create a new account each run** | for apps with a sign-up flow — the login value is a pattern and the agent registers the account itself |
+
+Sign-up patterns support `{run}`, `{rand}`, `{ts}`, `{date}` and are expanded for every run, so each run registers a brand-new user (e.g. `qa+{run}@shop.dev`, `+1555{rand}`). Leave the password empty and a random one is generated for that run. With a TOTP seed the current 6-digit code is generated every time the agent types it, so long runs don't hit an expired code.
+
+Values live in the local database, are never returned by the API (only `te***@shop.dev` and a "secret set" flag) and are never sent to the model: it only sees placeholders such as `{{env:QA_CRED_PRIMARY_BUYER_1A2B3C_IDENTIFIER}}` / `_PASSWORD` / `_OTP`, which the driver fills in at typing time and the redactor scrubs from logs and artifacts. Env-var accounts in the app form still work for CI.
+
 ## Docker
 
 Runs the API + built dashboard and the demo shop:
@@ -174,8 +187,11 @@ web:
   browser: chromium
 test_accounts:
   - name: shopper
+    identifier_kind: email        # email | username | phone (prompt hint)
     username_env: QA_DEMO_USER
     password_env: QA_DEMO_PASSWORD
+    otp_env: QA_DEMO_OTP          # optional: one-time / TOTP code placeholder
+    mode: login                   # login | signup (signup = create the account during the run)
 destructive:
   mode: ask        # ask | skip | allow
   keywords: [delete, deactivate, unsubscribe, transfer]

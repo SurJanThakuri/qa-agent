@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 from urllib.parse import urlparse
 
@@ -62,12 +62,25 @@ def destructive_match(text: str, keywords: Iterable[str]) -> str | None:
 # ------------------------------------------------------------ secrets
 
 
-def resolve_placeholders(text: str, allowed_names: Iterable[str] | None = None) -> str:
-    """Replace ``{{env:NAME}}`` with the env value. Unknown/unallowed names are left untouched."""
+def resolve_placeholders(
+    text: str,
+    allowed_names: Iterable[str] | None = None,
+    values: Mapping[str, str | Callable[[], str]] | None = None,
+) -> str:
+    """Replace ``{{env:NAME}}`` with the run's credential value, else the env value.
+
+    ``values`` comes from the app's stored test logins (dashboards) and wins over ``os.environ``;
+    a callable value (TOTP) is evaluated on every substitution so codes stay fresh.
+    Unknown/unallowed names are left untouched.
+    """
     allowed = set(allowed_names) if allowed_names is not None else None
+    provided = values or {}
 
     def sub(m: re.Match[str]) -> str:
         name = m.group(1)
+        if name in provided:
+            v = provided[name]
+            return str(v()) if callable(v) else v
         if allowed is not None and name not in allowed:
             return m.group(0)
         val = os.environ.get(name)

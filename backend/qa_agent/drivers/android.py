@@ -11,6 +11,7 @@ import base64
 import re
 import time
 import xml.etree.ElementTree as ET
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -217,11 +218,13 @@ class AndroidDriver:
         run_dir: Path | None = None,
         record_video: bool = True,
         secret_names: list[str] | None = None,
+        secret_values: Mapping[str, str | Callable[[], str]] | None = None,
         appium_driver: Any = None,
     ) -> None:
         self.run_dir = run_dir
         self.record_video = record_video
         self.secret_names = secret_names
+        self.secret_values = secret_values
         self.app: AppConfig | None = None
         self._driver = appium_driver  # injectable for tests
         self._last_tree: list[UIElement] = []
@@ -496,7 +499,7 @@ class AndroidDriver:
                 d.execute_script("mobile: clickGesture", {"x": x, "y": y})
         elif t == "type":
             el = self._element(a.element_id)
-            text = resolve_placeholders(a.text, self.secret_names)
+            text = resolve_placeholders(a.text, self.secret_names, self.secret_values)
             if a.clear_first:
                 el.clear()
             el.send_keys(text)

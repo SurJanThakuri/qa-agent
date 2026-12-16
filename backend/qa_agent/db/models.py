@@ -43,6 +43,28 @@ class App(Base):
     updated_at: Mapped[float] = mapped_column(Float, default=now, onupdate=now)
 
 
+class Credential(Base):
+    """A test login for an app, entered in the dashboard (never returned in plain text).
+
+    ``mode=login`` reuses an existing account; ``mode=signup`` means the agent should create a
+    fresh account itself, using ``identifier`` as a pattern (``{run}``/``{rand}``/``{ts}``).
+    """
+
+    __tablename__ = "credentials"
+    __table_args__ = (UniqueConstraint("app_id", "name", name="uq_credential_app_name"),)
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    app_id: Mapped[str] = mapped_column(ForeignKey("apps.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(100), default="default")
+    identifier_kind: Mapped[str] = mapped_column(String(20), default="email")  # email | username | phone
+    identifier: Mapped[str] = mapped_column(Text, default="")
+    secret_kind: Mapped[str] = mapped_column(String(20), default="password")  # password | otp | totp
+    secret: Mapped[str] = mapped_column(Text, default="")
+    mode: Mapped[str] = mapped_column(String(20), default="login")  # login | signup
+    notes: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[float] = mapped_column(Float, default=now)
+    updated_at: Mapped[float] = mapped_column(Float, default=now, onupdate=now)
+
+
 class Run(Base):
     __tablename__ = "runs"
     id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
