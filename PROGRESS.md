@@ -84,7 +84,7 @@ Re-read this file, `DECISIONS.md` and `SPEC.md` after any restart, then continue
 - [x] Test logins per app (`credentials` table + migration 0002): email/username/phone, password/one-time code/TOTP, login or create-account-per-run patterns; values never returned by the API, never sent to the model
 - [x] Dashboard: Logins sheet on app cards, login count per app, README + architecture docs
 - [x] Verified: backend 86 passed/1 skipped, ruff+mypy clean; frontend lint/typecheck/24 unit/build; 3 Playwright e2e specs (incl. `logins.spec.ts`); live smoke test of credential CRUD on the real data dir (no secret or identifier leaks, cascade delete on app removal)
-- [ ] Commit
+- [x] Commit
 
 ## Definition of Done verification
 - [x] `make dev` starts API + dashboard; `qa doctor` reports clearly
