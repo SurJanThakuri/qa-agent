@@ -35,7 +35,7 @@ class RunCreate(BaseModel):
     suite: str | None = None
     budgets: BudgetIn = Field(default_factory=lambda: BudgetIn())
     persona: str | None = None
-    llm: Literal["anthropic", "heuristic", "mock"] | None = None
+    llm: Literal["anthropic", "openrouter", "heuristic", "mock"] | None = None
     hybrid_explore_steps: int = Field(10, ge=0, le=500)
     headless_ci: bool = False
 

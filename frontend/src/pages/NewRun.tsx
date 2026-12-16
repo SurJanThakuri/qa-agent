@@ -26,7 +26,7 @@ export interface WizardState {
   maxCost: number;
   hybridSteps: number;
   persona: string;
-  llm: "" | "anthropic" | "heuristic";
+  llm: "" | "anthropic" | "openrouter" | "heuristic";
 }
 
 export const STEPS = ["App", "Platform", "Mode", "Goal", "Budget", "Persona & model", "Review"] as const;
@@ -302,12 +302,19 @@ export function NewRunPage() {
             <Field
               label="Agent"
               htmlFor="llm"
-              hint={settings.data && !settings.data.api_key_present ? "No API key set — Claude is unavailable." : `Default: ${settings.data?.effective_llm ?? "auto"}`}
+              hint={
+                settings.data && !settings.data.api_key_present && !settings.data.openrouter_key_present
+                  ? "No AI key set — using the offline heuristic explorer."
+                  : `Default: ${settings.data?.effective_llm ?? "auto"}`
+              }
             >
               <Select id="llm" value={s.llm} onChange={(e) => set("llm", e.target.value as WizardState["llm"])}>
-                <option value="">Auto (Claude if an API key is set)</option>
+                <option value="">Auto (best available)</option>
                 <option value="anthropic" disabled={settings.data ? !settings.data.api_key_present : false}>
                   Claude ({settings.data?.model ?? "model"})
+                </option>
+                <option value="openrouter" disabled={settings.data ? !settings.data.openrouter_key_present : false}>
+                  OpenRouter ({settings.data?.openrouter_model ?? "model"})
                 </option>
                 <option value="heuristic">Offline heuristic explorer</option>
               </Select>

@@ -248,6 +248,185 @@ def to_response(raw: dict[str, Any] | list[Any]) -> LLMResponse:
     return LLMResponse(tool_calls=calls, model="mock")
 
 
+# ---------------------------------------------------------------- OpenRouter / OpenAI-compatible
+
+
+def _to_openai_messages(system: str, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = [{"role": "system", "content": system}]
+    for msg in messages:
+        role = msg.get("role", "user")
+        content = msg.get("content")
+        if isinstance(content, str):
+            out.append({"role": role, "content": content})
+            continue
+        parts: list[dict[str, Any]] = []
+        for block in content or []:
+            btype = block.get("type")
+            if btype == "text":
+                parts.append({"type": "text", "text": block.get("text", "")})
+            elif btype == "image":
+                src = block.get("source") or {}
+                data = src.get("data", "")
+                media = src.get("media_type", "image/png")
+                if data:
+                    parts.append({"type": "image_url", "image_url": {"url": f"data:{media};base64,{data}"}})
+            elif btype == "image_url":
+                parts.append(block)
+        out.append({"role": role, "content": parts or ""})
+    return out
+
+
+def _to_openai_tools(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    out = []
+    for t in tools:
+        if t.get("type") == "function" and "function" in t:
+            out.append(t)
+            continue
+        out.append(
+            {
+                "type": "function",
+                "function": {
+                    "name": t["name"],
+                    "description": t.get("description", ""),
+                    "parameters": t.get("input_schema") or {"type": "object", "properties": {}},
+                },
+            }
+        )
+    return out
+
+
+class OpenRouterLLM:
+    """OpenAI-compatible chat completions (OpenRouter). Works with free :free models."""
+
+    name = "openrouter"
+    supports_vision = False  # set per-model by caller; many free models are text-only
+
+    def __init__(
+        self,
+        model: str,
+        api_key: str,
+        base_url: str = "https://openrouter.ai/api/v1",
+        max_retries: int = 4,
+        base_delay: float = 1.5,
+        supports_vision: bool = False,
+        client: Any = None,
+        sleep: Callable[[float], Any] = asyncio.sleep,
+    ) -> None:
+        self.model = model
+        self.api_key = api_key
+        self.base_url = base_url.rstrip("/")
+        self.max_retries = max_retries
+        self.base_delay = base_delay
+        self.supports_vision = supports_vision
+        self._client = client
+        self._sleep = sleep
+
+    async def complete(self, req: LLMRequest) -> LLMResponse:
+        import httpx
+
+        payload: dict[str, Any] = {
+            "model": self.model,
+            "messages": _to_openai_messages(req.system, req.messages),
+            "max_tokens": req.max_tokens,
+            "temperature": 0.2,
+        }
+        if req.tools:
+            payload["tools"] = _to_openai_tools(req.tools)
+            payload["tool_choice"] = "auto"
+        headers = {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+            # OpenRouter recommends these; harmless elsewhere.
+            "HTTP-Referer": "https://github.com/SurJanThakuri/qa-agent",
+            "X-Title": "QA Agent",
+        }
+
+        owns = self._client is None
+        client = self._client or httpx.AsyncClient(timeout=120)
+        attempt = 0
+        try:
+            while True:
+                try:
+                    r = await client.post(f"{self.base_url}/chat/completions", json=payload, headers=headers)
+                    if r.status_code >= 400:
+                        # retry transient errors / rate limits
+                        retryable = r.status_code in (408, 409, 429) or r.status_code >= 500
+                        body = r.text[:500]
+                        if not retryable or attempt >= self.max_retries:
+                            raise LLMError(f"OpenRouter error {r.status_code}: {body}")
+                        delay = self._retry_delay(attempt, r.headers.get("retry-after"))
+                        log.warning(
+                            "OpenRouter %s, retry %d in %.1fs: %s",
+                            r.status_code,
+                            attempt + 1,
+                            delay,
+                            body[:200],
+                        )
+                        await self._sleep(delay)
+                        attempt += 1
+                        continue
+                    data = r.json()
+                    break
+                except httpx.HTTPError as e:
+                    if attempt >= self.max_retries:
+                        raise LLMError(f"OpenRouter call failed after {attempt + 1} attempt(s): {e}") from e
+                    delay = self._retry_delay(attempt, None)
+                    log.warning(
+                        "OpenRouter request failed (%s), retry %d in %.1fs",
+                        type(e).__name__,
+                        attempt + 1,
+                        delay,
+                    )
+                    await self._sleep(delay)
+                    attempt += 1
+        finally:
+            if owns:
+                await client.aclose()
+
+        return self._parse(data)
+
+    def _retry_delay(self, attempt: int, retry_after: str | None) -> float:
+        delay = min(self.base_delay * (2**attempt) + random.uniform(0, 0.5), 60)
+        if retry_after:
+            try:
+                delay = max(delay, float(retry_after))
+            except ValueError:
+                pass
+        return delay
+
+    def _parse(self, data: dict[str, Any]) -> LLMResponse:
+        choices = data.get("choices") or []
+        msg = (choices[0].get("message") if choices else None) or {}
+        calls: list[ToolCall] = []
+        for i, tc in enumerate(msg.get("tool_calls") or []):
+            fn = tc.get("function") or {}
+            name = fn.get("name") or tc.get("name") or ""
+            raw = fn.get("arguments", "{}")
+            if isinstance(raw, str):
+                try:
+                    inp = json.loads(raw)
+                except json.JSONDecodeError:
+                    inp = {}
+            else:
+                inp = raw or {}
+            if not isinstance(inp, dict):
+                inp = {}
+            calls.append(ToolCall(id=str(tc.get("id") or f"t{i}"), name=name, input=inp))
+
+        text = msg.get("content") or ""
+        if isinstance(text, list):  # some providers return content parts
+            text = "\n".join(p.get("text", "") for p in text if isinstance(p, dict))
+        usage_raw = data.get("usage") or {}
+        usage = Usage(
+            input_tokens=int(usage_raw.get("prompt_tokens") or 0),
+            output_tokens=int(usage_raw.get("completion_tokens") or 0),
+            cost_usd=0.0,
+        )
+        model = str(data.get("model") or self.model)
+        finish = (choices[0].get("finish_reason") if choices else None) or None
+        return LLMResponse(tool_calls=calls, text=str(text), usage=usage, model=model, stop_reason=finish)
+
+
 def create_llm(kind: str | None = None, model: str | None = None, effort: str | None = None) -> LLMClient:
     from qa_agent.config import get_settings
 
@@ -264,6 +443,24 @@ def create_llm(kind: str | None = None, model: str | None = None, effort: str | 
             model=model or s.model,
             effort=effort or s.effort,
             api_key=s.anthropic_api_key.strip() or None,
+        )
+    if kind == "openrouter":
+        if not s.openrouter_key_present:
+            raise LLMError(
+                "No OpenRouter API key. Add one in the dashboard (Settings -> OpenRouter), or set "
+                "OPENROUTER_API_KEY in the environment. Free models: https://openrouter.ai/models?max_price=0"
+            )
+        chosen = model or s.openrouter_model
+        # Heuristic: vision-capable if model name hints at it; user can still use text-only (UI tree fallback).
+        vision = any(
+            x in chosen.lower()
+            for x in ("vision", "vl", "gemma-3", "llama-3.2-11b-vision", "pixtral", "gpt-4o")
+        )
+        return OpenRouterLLM(
+            model=chosen,
+            api_key=s.effective_openrouter_key,
+            base_url=s.openrouter_base_url,
+            supports_vision=vision,
         )
     if kind in ("heuristic", "mock"):
         from qa_agent.agent.heuristic import HeuristicLLM

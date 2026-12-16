@@ -60,10 +60,10 @@ export function OverviewPage() {
         }
       />
       {q.error ? <ErrorState error={q.error} onRetry={() => q.refetch()} /> : null}
-      {d && !d.settings.api_key_present && (
+      {d && !d.settings.api_key_present && !d.settings.openrouter_key_present && (
         <div className="mb-4 flex items-center gap-2 rounded-md border border-border bg-panel px-3 py-2 text-xs text-fg-muted">
           <KeyRound className="size-3.5" />
-          No Anthropic API key configured — runs use the offline heuristic explorer (deterministic oracles only).
+          No AI API key configured — runs use the offline heuristic explorer (deterministic oracles only). Add an Anthropic or OpenRouter key to let the agent think.
           <Link to="/settings" className="ml-auto text-accent hover:underline">
             Settings
           </Link>

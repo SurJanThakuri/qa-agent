@@ -32,6 +32,7 @@ def health(request: Request) -> dict[str, Any]:
         "version": __version__,
         "auth_required": guarded,
         "api_key_present": s.anthropic_key_present,
+        "openrouter_key_present": s.openrouter_key_present,
         "effective_llm": s.effective_llm,
     }
 
@@ -43,6 +44,11 @@ def _settings_dict() -> dict[str, Any]:
         "api_key_source": s.anthropic_key_source,
         "api_key_hint": s.anthropic_key_hint,
         "env_api_key_present": bool(s.env_api_key.strip()),
+        "openrouter_key_present": s.openrouter_key_present,
+        "openrouter_key_source": s.openrouter_key_source,
+        "openrouter_key_hint": s.openrouter_key_hint,
+        "openrouter_base_url": s.openrouter_base_url,
+        "openrouter_model": s.openrouter_model,
         "model": s.model,
         "effort": s.effort,
         "llm": s.llm,
@@ -130,6 +136,7 @@ def overview(
         },
         "settings": {
             "api_key_present": get_settings().anthropic_key_present,
+            "openrouter_key_present": get_settings().openrouter_key_present,
             "effective_llm": get_settings().effective_llm,
         },
     }

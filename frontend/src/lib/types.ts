@@ -285,6 +285,11 @@ export interface Settings {
   api_key_source: "settings" | "env" | "none";
   api_key_hint: string;
   env_api_key_present: boolean;
+  openrouter_key_present: boolean;
+  openrouter_key_source: "settings" | "env" | "none";
+  openrouter_key_hint: string;
+  openrouter_base_url: string;
+  openrouter_model: string;
   model: string;
   effort: string;
   llm: string;
@@ -332,7 +337,7 @@ export interface Overview {
   open_findings_by_category: Record<string, number>;
   pass_rate_trend: { date: string; passed: number; total: number; pass_rate: number | null }[];
   totals: { apps: number; runs: number; active_runs: number; open_findings: number };
-  settings: { api_key_present: boolean; effective_llm: string };
+  settings: { api_key_present: boolean; openrouter_key_present: boolean; effective_llm: string };
 }
 export interface ExporterInfo {
   name: string;

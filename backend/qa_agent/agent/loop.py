@@ -557,10 +557,17 @@ class AgentSession:
 
     # ---------------------------------------------------------------- guard
 
-    async def _validate(
-        self, raw: dict[str, Any], obs: Observation
-    ) -> tuple[Any, UIElement | None, str | None]:
+    async def _validate(self, raw: Any, obs: Observation) -> tuple[Any, UIElement | None, str | None]:
         """Parse + validate an action. Returns (action, element, rejection_reason)."""
+        if isinstance(raw, str):
+            # some models double-encode or return just the action type name
+            try:
+                parsed = json.loads(raw)
+                raw = parsed if isinstance(parsed, dict) else {"type": raw}
+            except Exception:
+                raw = {"type": raw}
+        if not isinstance(raw, dict):
+            return None, None, f"action must be an object, got {type(raw).__name__}"
         raw = {k: v for k, v in (raw or {}).items() if v is not None}
         atype = raw.get("type")
         if atype not in ACTION_TYPES:

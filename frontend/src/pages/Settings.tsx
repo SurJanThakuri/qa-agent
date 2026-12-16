@@ -21,6 +21,8 @@ export function SettingsPage() {
   const [apiBaseSaved, setApiBaseSaved] = useState(false);
   const [apiKey, setApiKey] = useState("");
   const [keySaved, setKeySaved] = useState<"saved" | "cleared" | null>(null);
+  const [orKey, setOrKey] = useState("");
+  const [orKeySaved, setOrKeySaved] = useState<"saved" | "cleared" | null>(null);
   useEffect(() => {
     if (settings.data) setForm(settings.data);
   }, [settings.data]);
@@ -37,6 +39,8 @@ export function SettingsPage() {
           default_max_cost_usd: Number(form.default_max_cost_usd),
           fail_on_severity: form.fail_on_severity,
           theme,
+          openrouter_model: form.openrouter_model,
+          openrouter_base_url: form.openrouter_base_url,
         },
       }),
     onSuccess: (s) => {
@@ -53,6 +57,18 @@ export function SettingsPage() {
       qc.setQueryData(["settings"], s);
       setApiKey("");
       setKeySaved(value ? "saved" : "cleared");
+      qc.invalidateQueries({ queryKey: ["overview"] });
+      qc.invalidateQueries({ queryKey: ["doctor"] });
+    },
+  });
+
+  const saveOrKey = useMutation({
+    mutationFn: (value: string) =>
+      api<Settings>("/api/settings", { method: "PUT", json: { openrouter_api_key: value } }),
+    onSuccess: (s, value) => {
+      qc.setQueryData(["settings"], s);
+      setOrKey("");
+      setOrKeySaved(value ? "saved" : "cleared");
       qc.invalidateQueries({ queryKey: ["overview"] });
       qc.invalidateQueries({ queryKey: ["doctor"] });
     },
@@ -148,10 +164,102 @@ export function SettingsPage() {
                   <Select id="llm-mode" value={form.llm ?? "auto"} onChange={(e) => set("llm", e.target.value)}>
                     <option value="auto">auto</option>
                     <option value="anthropic">anthropic</option>
+                    <option value="openrouter">openrouter</option>
                     <option value="heuristic">heuristic (offline)</option>
                   </Select>
                 </Field>
               </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>OpenRouter (free models)</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {!settings.data ? (
+            <LoadingRows rows={2} />
+          ) : (
+            <>
+              <p className="flex items-center gap-2 text-sm" data-testid="or-key-status">
+                {settings.data.openrouter_key_present ? (
+                  <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-400" />
+                ) : (
+                  <KeyRound className="size-4 text-amber-600 dark:text-amber-400" />
+                )}
+                {settings.data.openrouter_key_present ? (
+                  <span className="text-emerald-700 dark:text-emerald-300">
+                    OpenRouter key configured
+                    {settings.data.openrouter_key_hint && <span className="font-mono"> {settings.data.openrouter_key_hint}</span>}
+                    {settings.data.openrouter_key_source === "settings" && " — saved in this app"}
+                    {settings.data.openrouter_key_source === "env" && " — from OPENROUTER_API_KEY in your environment"}
+                  </span>
+                ) : (
+                  <span className="text-amber-700 dark:text-amber-300">
+                    No OpenRouter key yet. Add one to use OpenRouter models (including free ones).
+                  </span>
+                )}
+              </p>
+              <div className="flex items-end gap-2">
+                <Field label="OpenRouter API key" htmlFor="openrouter-key" className="flex-1">
+                  <Input
+                    id="openrouter-key"
+                    type="password"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={orKey}
+                    onChange={(e) => {
+                      setOrKey(e.target.value);
+                      setOrKeySaved(null);
+                    }}
+                    placeholder={settings.data.openrouter_key_present ? "•••••••• (enter a new key to replace)" : "sk-or-…"}
+                  />
+                </Field>
+                <Button
+                  variant="secondary"
+                  disabled={!orKey.trim() || saveOrKey.isPending}
+                  onClick={() => saveOrKey.mutate(orKey.trim())}
+                >
+                  {saveOrKey.isPending ? "Saving…" : "Save key"}
+                </Button>
+                {settings.data.openrouter_key_source === "settings" && (
+                  <Button variant="ghost" disabled={saveOrKey.isPending} onClick={() => saveOrKey.mutate("")}>
+                    Remove
+                  </Button>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="OpenRouter model" htmlFor="or-model" hint="Free models end with :free. Browse openrouter.ai/models?max_price=0">
+                  <Input
+                    id="or-model"
+                    className="font-mono"
+                    value={form.openrouter_model ?? ""}
+                    onChange={(e) => set("openrouter_model", e.target.value)}
+                    placeholder="meta-llama/llama-3.3-8b-instruct:free"
+                  />
+                </Field>
+                <Field label="Base URL" htmlFor="or-base">
+                  <Input
+                    id="or-base"
+                    className="font-mono"
+                    value={form.openrouter_base_url ?? ""}
+                    onChange={(e) => set("openrouter_base_url", e.target.value)}
+                    placeholder="https://openrouter.ai/api/v1"
+                  />
+                </Field>
+              </div>
+              <p className="text-xs text-fg-muted">
+                Get a key at <span className="font-mono">openrouter.ai/keys</span>. Free models work with a key but have rate limits.
+                Vision/screenshots only work on vision-capable models; otherwise the agent uses the UI tree.
+              </p>
+              {orKeySaved === "saved" && (
+                <div className="flex items-center gap-2 text-xs text-emerald-600">
+                  <CheckCircle2 className="size-3.5" /> OpenRouter key saved.
+                </div>
+              )}
+              {orKeySaved === "cleared" && <span className="text-xs text-fg-muted">OpenRouter key removed.</span>}
+              {saveOrKey.error && <ErrorState error={saveOrKey.error} />}
             </>
           )}
         </CardContent>

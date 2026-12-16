@@ -49,8 +49,8 @@ class Settings(BaseSettings):
     database_url: str = ""
     model: str = "claude-opus-5-5"
     effort: Literal["low", "medium", "high", "xhigh", "max"] = "low"
-    # auto: Anthropic when a key is present, otherwise heuristic (offline) mode
-    llm: Literal["auto", "anthropic", "heuristic", "mock"] = "auto"
+    # auto: Anthropic when a key is present, else OpenRouter when a key is present, else heuristic (offline)
+    llm: Literal["auto", "anthropic", "openrouter", "heuristic", "mock"] = "auto"
     max_concurrent_runs: int = 2
     default_max_steps: int = 60
     default_max_minutes: float = 15.0
@@ -72,6 +72,10 @@ class Settings(BaseSettings):
     token_local_bypass: bool = True
     # Stored by the dashboard (data/settings.json). Environment ANTHROPIC_API_KEY also works.
     anthropic_api_key: str = ""
+    # OpenRouter (OpenAI-compatible). Free models end with ":free" on https://openrouter.ai/models
+    openrouter_api_key: str = ""
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    openrouter_model: str = "meta-llama/llama-3.3-8b-instruct:free"
 
     @property
     def db_url(self) -> str:
@@ -104,9 +108,36 @@ class Settings(BaseSettings):
         return f"…{key[-4:]}" if len(key) >= 8 else "set"
 
     @property
+    def openrouter_key_present(self) -> bool:
+        return bool(self.openrouter_api_key.strip() or os.environ.get("OPENROUTER_API_KEY", "").strip())
+
+    @property
+    def openrouter_key_source(self) -> Literal["settings", "env", "none"]:
+        if self.openrouter_api_key.strip():
+            return "settings"
+        if os.environ.get("OPENROUTER_API_KEY", "").strip():
+            return "env"
+        return "none"
+
+    @property
+    def openrouter_key_hint(self) -> str:
+        key = self.openrouter_api_key.strip() or os.environ.get("OPENROUTER_API_KEY", "").strip()
+        if not key:
+            return ""
+        return f"…{key[-4:]}" if len(key) >= 8 else "set"
+
+    @property
+    def effective_openrouter_key(self) -> str:
+        return self.openrouter_api_key.strip() or os.environ.get("OPENROUTER_API_KEY", "").strip()
+
+    @property
     def effective_llm(self) -> str:
         if self.llm == "auto":
-            return "anthropic" if self.anthropic_key_present else "heuristic"
+            if self.anthropic_key_present:
+                return "anthropic"
+            if self.openrouter_key_present:
+                return "openrouter"
+            return "heuristic"
         return self.llm
 
 
@@ -132,6 +163,9 @@ OVERRIDABLE = (
     "theme",
     # Set from the dashboard (Settings -> AI model key); stored in <data_dir>/settings.json.
     "anthropic_api_key",
+    "openrouter_api_key",
+    "openrouter_base_url",
+    "openrouter_model",
 )
 
 
