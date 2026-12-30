@@ -214,11 +214,11 @@ uv run qa apps list
 uv run qa run --app ../configs/example-web.yaml --platform web --max-steps 40
 
 # Scripted run
-uv run qa run --app ../configs/example-web.yaml --platform web \
-  --case ../test_cases/demo/TC-002-login-invalid.yaml
+uv run qa run --app ../configs/example-web.yaml --platform web --mode scripted \
+  --cases ../test_cases/demo/login.yaml
 
 # Generate a report
-uv run qa report --run <run-id> --type bug --format html --out report.html
+uv run qa report <run-id> --type bug --format html --out report.html
 
 uv run qa findings list --run <run-id>
 uv run qa serve --host 127.0.0.1 --port 8000   # API + built dashboard
