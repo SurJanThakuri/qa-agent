@@ -60,6 +60,8 @@ This skill is an instruction layer, not a second test engine. It teaches your ag
 - Credentials are referenced by env-var name and redacted from logs and reports; the agent never reads your `.env`.
 - No fabricated results: the agent reports only real runs and files.
 
+Screenshots of the web interface show qa-agent's optional dashboard. The skill itself works through the command line.
+
 **AI optional.** Without an API key, qa-agent runs an offline heuristic explorer with deterministic checks; nothing leaves your machine. With an Anthropic or OpenRouter key it adds semantic bug judgment. On the bundled buggy demo shop, the offline explorer found 13 of 15 planted bugs in 80 steps.
 
 ## Technical details (optional)
@@ -145,4 +147,9 @@ Point your coding agent at a staging URL or an Android build, and it explores li
 ## Logo and screenshots
 
 - Logo: `agensi-skill/logo.png` (512x512 PNG; editable source: `logo.svg`).
-- Screenshots (up to 6): use real ones from a run, such as the dashboard run view (`docs/screenshots/` in the repo), a step screenshot showing a finding, and a rendered bug report. Don't use mock-ups.
+- Screenshots, in upload order (all from real runs against the bundled demo shop):
+  1. `docs/screenshots/live-run.png`: the agent testing a page, live (optional dashboard)
+  2. `docs/screenshots/findings.png`: findings by severity (optional dashboard)
+  3. `agensi-skill/bug-report.png`: one finding from an HTML bug report, with repro steps and evidence
+  4. `docs/screenshots/scripted-results.png`: a scripted test, step by step (optional dashboard)
+  5. `docs/screenshots/test-case-editor.png`: a plain-English YAML test case (optional dashboard)
