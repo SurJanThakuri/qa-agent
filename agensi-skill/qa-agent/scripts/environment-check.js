@@ -12,9 +12,9 @@
 
 "use strict";
 
-const fs = require("fs");
-const path = require("path");
-const { execFileSync } = require("child_process");
+// Loaded in main() with import(), which works whether Node treats this file as CommonJS or as an
+// ES module (a parent folder's package.json with "type": "module" makes it one).
+let fs, path, execFileSync;
 
 const isWin = process.platform === "win32";
 
@@ -129,7 +129,11 @@ function checkRepo(repoArg) {
   ];
 }
 
-function main() {
+async function main() {
+  fs = await import("node:fs");
+  path = await import("node:path");
+  ({ execFileSync } = await import("node:child_process"));
+
   const args = parseArgs(process.argv.slice(2));
   const major = Number(process.versions.node.split(".")[0]);
   const checks = [
@@ -165,4 +169,4 @@ function main() {
   process.exit(requiredFailed ? 1 : 0);
 }
 
-main();
+main().catch((err) => fail(err.message));

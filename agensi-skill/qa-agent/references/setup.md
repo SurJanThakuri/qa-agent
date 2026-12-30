@@ -58,7 +58,14 @@ The repo also has a React dashboard (live run view, triage, reports). It needs N
 
 ## Try it on the bundled demo (safe practice target)
 
-The repo ships a deliberately buggy demo shop. In one terminal:
+The repo ships a deliberately buggy demo shop. Its login comes from `qa-agent/.env`, which a fresh clone does not have. If that file does not exist yet, the user creates it from the template (never overwrite an existing `.env`):
+
+- macOS/Linux: `cp -n .env.example .env`
+- Windows PowerShell: `if (-not (Test-Path .env)) { Copy-Item .env.example .env }`
+
+Without it the run cannot sign in: it stays on the login page and its findings are not meaningful.
+
+Start the shop in one terminal:
 
 ```bash
 cd qa-agent
@@ -71,4 +78,4 @@ uv run --project backend python demo-apps/buggy-shop-web/server.py --port 8765
 uv run qa run --app ../configs/example-web.yaml --platform web --max-steps 20 --headless --report bug:md
 ```
 
-The demo config logs in with `QA_DEMO_USER` / `QA_DEMO_PASSWORD`, which `.env.example` already defines for the demo only.
+The demo config logs in with `QA_DEMO_USER` / `QA_DEMO_PASSWORD`, which the template already defines for the demo only.
