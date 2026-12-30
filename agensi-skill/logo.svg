@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>QA Agent</title>
+  <rect width="512" height="512" fill="#4f46e5"/>
+  <!-- magnifying glass -->
+  <path d="M326 326 L412 412" stroke="#fff" stroke-width="52" stroke-linecap="round"/>
+  <circle cx="226" cy="226" r="148" fill="#fff"/>
+  <!-- bug -->
+  <g stroke="#4f46e5" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M204 154 L186 130 M248 154 L266 130"/>
+    <path d="M180 212 L148 194 M272 212 L304 194"/>
+    <path d="M176 246 H136 M276 246 H316"/>
+    <path d="M182 280 L150 302 M270 280 L302 302"/>
+  </g>
+  <path d="M188 184 a38 38 0 0 1 76 0 z" fill="#4f46e5"/>
+  <path d="M176 198 H276 V252 a50 62 0 0 1 -100 0 z" fill="#4f46e5"/>
+  <path d="M226 216 V296" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+</svg>

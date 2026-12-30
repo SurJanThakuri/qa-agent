@@ -144,5 +144,5 @@ Point your coding agent at a staging URL or an Android build, and it explores li
 
 ## Logo and screenshots
 
-- Logo: square, 512x512 PNG. Not included; create one.
+- Logo: `agensi-skill/logo.png` (512x512 PNG; editable source: `logo.svg`).
 - Screenshots (up to 6): use real ones from a run, such as the dashboard run view (`docs/screenshots/` in the repo), a step screenshot showing a finding, and a rendered bug report. Don't use mock-ups.
