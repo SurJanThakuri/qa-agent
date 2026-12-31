@@ -5,18 +5,18 @@ Run from the repo root (stdlib only):
     uv run --no-project python agensi-skill/build_and_validate.py            # validate + build
     uv run --no-project python agensi-skill/build_and_validate.py --check    # validate only
 
-With the backend installed, it also checks every `qa ...` command and `--flag` in the docs against
-the real CLI help (`uv run --project backend qa <cmd> --help`). Exit 0 = all checks passed.
+It also checks that every JSON steps example and script option in the docs is accepted by explore.py.
+Exit 0 = all checks passed.
 """
 
 from __future__ import annotations
 
 import argparse
-import os
+import importlib.util
 import re
-import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -28,7 +28,7 @@ OUT_ZIP = REPO / "dist" / "qa-agent-agensi.zip"
 MAX_ZIP_BYTES = 50 * 1024 * 1024
 MAX_FILES = 1000
 MAX_SCRIPT_BYTES = 20 * 1024
-ALLOWED_EXT = {".md", ".js", ".txt", ".json", ".yaml", ".yml"}
+ALLOWED_EXT = {".md", ".py", ".txt", ".json"}
 BANNED_EXT = {
     ".exe", ".dll", ".so", ".dylib", ".bin", ".app", ".dmg", ".msi", ".deb", ".rpm",
     ".wasm", ".class", ".jar", ".war", ".pyc", ".zip",
@@ -44,14 +44,12 @@ SECRET_PATTERNS = [
     (re.compile(r"(?i)\b(api[_-]?key|password|secret|token)\s*[:=]\s*['\"]?[A-Za-z0-9/+_-]{16,}"), "inline secret"),
 ]
 SCRIPT_DANGER = [
-    (re.compile(r"shell\s*:\s*true"), "spawn with shell:true"),
-    (re.compile(r"\bexecSync\s*\(|\bexec\s*\("), "child_process exec (shell)"),
-    (re.compile(r"\beval\s*\(|new Function\s*\("), "eval"),
-    (re.compile(r"curl[^\n|]*\|\s*(ba)?sh"), "curl | sh"),
-    (re.compile(r"\bfetch\s*\(|https?\.request\s*\(|\bnet\.connect"), "network call"),
-    (re.compile(r"process\.env\.(?!PATH\b)[A-Z_]+"), "reads env var other than PATH"),
-    (re.compile(r"require\(\s*['\"]\.\.?/"), "requires another package file"),
-    (re.compile(r"writeFile|appendFile|unlink|rmSync|rmdir"), "writes or deletes files"),
+    (re.compile(r"\bsubprocess\b|os\.system|os\.popen|\bpty\b"), "runs other programs"),
+    (re.compile(r"(?<![\w.])(eval|exec|compile|__import__)\s*\("), "dynamic code"),
+    (re.compile(r"\b(import|from) (requests|httpx|urllib\.request|socket|http)\b"), "network library"),
+    (re.compile(r"\bshutil\b|os\.remove|unlink|rmtree|rmdir"), "deletes files"),
+    (re.compile(r"os\.environ(?!\.get\(n\)|\[n\])"), "reads env vars other than those a step names"),
+    (re.compile(r"base64|pickle|marshal"), "encoded or serialized payload"),
 ]
 
 results: list[tuple[str, bool, str]] = []
@@ -94,7 +92,7 @@ def validate_structure(files: list[Path]) -> None:
         ext = p.suffix.lower()
         if ext in BANNED_EXT or ext not in ALLOWED_EXT:
             odd_ext.append(str(rel))
-        if ext in {".md", ".js", ".txt", ".json", ".yaml", ".yml"}:
+        if ext in ALLOWED_EXT:
             data = p.read_bytes()
             if b"\x00" in data:
                 odd_ext.append(f"{rel} (binary content)")
@@ -125,7 +123,7 @@ def validate_frontmatter() -> None:
 def validate_links(files: list[Path]) -> None:
     broken = []
     link_re = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
-    path_re = re.compile(r"(?<![\w/.-])((?:references|scripts)/[\w.-]+\.(?:md|js))")
+    path_re = re.compile(r"(?<![\w/.-])((?:references|scripts)/[\w.-]+\.(?:md|py))")
     for p in files:
         if p.suffix != ".md":
             continue
@@ -159,73 +157,60 @@ def validate_secrets(files: list[Path]) -> None:
 
 def validate_scripts(files: list[Path]) -> None:
     for p in files:
-        if p.suffix != ".js":
+        if p.suffix != ".py":
             continue
-        rel = p.relative_to(SKILL_DIR)
+        rel = p.relative_to(SKILL_DIR).as_posix()
         text = p.read_text(encoding="utf-8")
         check(f"{rel}: <= 20 KB", len(text.encode()) <= MAX_SCRIPT_BYTES, f"{len(text.encode())} bytes")
-        code = "\n".join(re.sub(r"//.*$", "", ln) for ln in text.splitlines())  # ignore comments
-        found = [label for rx, label in SCRIPT_DANGER if rx.search(code)]
+        found = [label for rx, label in SCRIPT_DANGER if rx.search(text)]
         check(f"{rel}: no risky patterns", not found, ", ".join(found))
-        node = shutil.which("node")
-        if node:
-            r = subprocess.run([node, "--check", str(p)], capture_output=True, text=True)
-            check(f"{rel}: node --check", r.returncode == 0, r.stderr.strip()[:200])
-            r = subprocess.run([node, str(p), "--json"], capture_output=True, text=True, timeout=60)
-            check(f"{rel}: runs standalone (exit 0/1)", r.returncode in (0, 1), r.stderr.strip()[:200])
+        # -I: must work alone, without Playwright or other package files
+        r = subprocess.run([sys.executable, "-I", "-B", str(p), "--help"], capture_output=True, text=True, timeout=60)
+        check(f"{rel}: --help runs standalone", r.returncode == 0, r.stderr.strip()[:200])
+    lines = [ln for ln in (SKILL_DIR / "requirements.txt").read_text(encoding="utf-8").splitlines() if ln.strip()]
+    loose = [ln for ln in lines if not re.fullmatch(r"[A-Za-z0-9_.-]+==[0-9][0-9.]*", ln)]
+    check("requirements.txt: exact versions only", bool(lines) and not loose, ", ".join(loose or lines))
 
 
 def validate_text(files: list[Path]) -> None:
     pipe = re.compile(r"(curl|wget|irm|iwr)[^\n|]*\|\s*(ba|z)?(sh|iex)\b")
     hits = [p.name for p in files if pipe.search(p.read_text(encoding="utf-8"))]
     check("no download-and-run commands in docs", not hits, ", ".join(hits))
+    remote = re.compile(r"git clone|github\.com|npx |uvx |pip install (?!-r )", re.I)
+    hits = [p.name for p in files if remote.search(p.read_text(encoding="utf-8"))]
+    check("no clone or unpinned install", not hits, ", ".join(hits))
     listing = (HERE / "LISTING.md").read_text(encoding="utf-8")
     summary = listing.split("## Summary (max 300 chars)")[1].strip().splitlines()[0]
     check("LISTING: summary <= 300 chars", len(summary) <= 300, f"{len(summary)} chars")
     check("LISTING: no outbound links", not re.search(r"https?://", listing))
 
 
-def qa_help(args: list[str]) -> str | None:
-    uv = shutil.which("uv")
-    if not uv or not (REPO / "backend" / "pyproject.toml").exists():
-        return None
-    env = {**os.environ, "PYTHONUTF8": "1", "COLUMNS": "200", "NO_COLOR": "1", "TERM": "dumb"}
-    r = subprocess.run(
-        [uv, "run", "--project", str(REPO / "backend"), "qa", *args, "--help"],
-        capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, timeout=180,
-    )
-    return r.stdout if r.returncode == 0 else ""
-
-
-def validate_commands(files: list[Path]) -> None:
-    root_help = qa_help([])
-    if root_help is None:
-        check("qa commands match the real CLI", True, "skipped: backend not installed here")
-        return
-    cmd_re = re.compile(r"\bqa ((?:apps|findings|cases) [a-z]+|run|report|desktop|serve|doctor)\b([^\n`]*)")
-    seen: dict[str, set[str]] = {}
-    unknown = []
+def validate_examples(files: list[Path]) -> None:
+    spec = importlib.util.spec_from_file_location("explore", SKILL_DIR / "scripts" / "explore.py")
+    explore = importlib.util.module_from_spec(spec)
+    sys.dont_write_bytecode = True
+    spec.loader.exec_module(explore)
+    source = (SKILL_DIR / "scripts" / "explore.py").read_text(encoding="utf-8")
+    bad, count = [], 0
     for p in files:
         if p.suffix != ".md":
             continue
-        text = p.read_text(encoding="utf-8").replace("\\\n", " ")
-        for m in re.finditer(r"\bqa ([a-z]+)(?: ([a-z]+))?", text):
-            if m.group(1) in {"apps", "findings", "cases"} and m.group(2):
-                continue
-            if m.group(1) not in {"run", "report", "desktop", "serve", "doctor", "apps", "findings", "cases"}:
-                unknown.append(f"{p.name}: qa {m.group(1)}")
-        for m in cmd_re.finditer(text):
-            seen.setdefault(m.group(1), set()).update(re.findall(r"(?<![\w-])--[a-z][a-z-]*", m.group(2)))
-    check("only real qa subcommands are used", not unknown, ", ".join(sorted(set(unknown))))
-    bad = []
-    for cmd, flags in sorted(seen.items()):
-        h = qa_help(cmd.split())
-        if not h:
-            bad.append(f"qa {cmd} (no help)")
-            continue
-        real = set(re.findall(r"(?<![\w-])--[a-z][a-z-]*", h))
-        bad += [f"qa {cmd} {f}" for f in sorted(flags - real)]
-    check("all qa subcommands and flags exist in CLI help", not bad, ", ".join(bad))
+        text = p.read_text(encoding="utf-8")
+        for block in re.findall(r"```json\n(.*?)```", text, re.S):
+            count += 1
+            with tempfile.TemporaryDirectory() as d:
+                f = Path(d) / "steps.json"
+                f.write_text(block, encoding="utf-8")
+                try:
+                    explore.load_steps(f)
+                except explore.UsageError as e:
+                    bad.append(f"{p.name}: {e}")
+        for line in re.findall(r"^.*explore\.py .*$", text, re.M):
+            bad += [f"{p.name}: {o}" for o in re.findall(r"(?<![\w-])--[a-z-]+", line) if f'"{o}"' not in source]
+    table = (SKILL_DIR / "references" / "steps.md").read_text(encoding="utf-8")
+    bad += [f"steps.md: {a} not documented" for a in explore.ACTIONS if f"`{a}`" not in table]
+    bad += [f"steps.md: {o} not documented" for o in re.findall(r'add_argument\("(--[a-z-]+)"', source) if f"`{o}`" not in table]
+    check("steps examples, actions and options match explore.py", count > 0 and not bad, "; ".join(bad) or f"{count} example(s)")
 
 
 def build(files: list[Path]) -> None:
@@ -259,7 +244,7 @@ def main() -> int:
     validate_secrets(files)
     validate_scripts(files)
     validate_text(files)
-    validate_commands(files)
+    validate_examples(files)
     if not a.check and all(ok for _, ok, _ in results):
         build(files)
     for name, ok, detail in results:

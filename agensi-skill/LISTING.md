@@ -1,6 +1,8 @@
 # Agensi listing: QA Agent – AI Exploratory Testing
 
-Copy each section into the matching field of the Agensi submit form. Agensi's terms (6.3a) forbid outbound links in the name, summary, description, FAQ, limitations and support text, so nothing below contains a URL. The skill files themselves contain the install URL, which is allowed.
+Copy each section into the matching field of the Agensi form. Agensi's terms (6.3a) forbid outbound links in buyer-visible text, so nothing below contains a URL.
+
+Version 2.0.0 is self-contained and web-only. It replaces the text, categories and screenshots of the first submission, which promised Android testing, a dashboard and PDF reports.
 
 ---
 
@@ -10,146 +12,130 @@ QA Agent – AI Exploratory Testing
 
 ## Summary (max 300 chars)
 
-Let your coding agent explore-test your web and Android apps. This skill sets up and drives the free qa-agent CLI: Playwright for browsers, Appium for Android. You get findings with screenshots, repro steps and Markdown, HTML or PDF reports. Runs locally; works offline without an API key.
-
-(289 characters)
+Turn your coding agent into a careful web tester. It explores your site in a real browser, tries to break forms and flows, runs your plain-English test cases, and reports each bug with a screenshot and exact steps to reproduce it. Runs on your computer with Playwright. No extra API key.
 
 ## What it does (3-6 items, each starts with a verb)
 
-1. Installs and checks the local qa-agent CLI (git, uv, Playwright Chromium) and runs its `qa doctor` environment check.
-2. Writes app configs with a host allowlist, budgets, a destructive-action guard and test accounts referenced by env-var name.
-3. Runs exploratory, scripted (YAML) and hybrid tests on web apps with Playwright and on Android apps with Appium + UiAutomator2.
-4. Collects evidence from the run folder: step screenshots, UI trees, network HAR and video.
-5. Generates bug, test-execution, accessibility and release-readiness reports, and summarizes findings with severity and repro steps.
-6. Diagnoses failed runs from real exit codes and error messages, without lowering safety settings.
+1. Explores your web app like a real tester and tries to break it
+2. Runs your own test cases, written in plain English
+3. Checks every page for errors, broken images, missing labels and dead buttons
+4. Saves a screenshot after every step so you can see what happened
+5. Writes bug reports with severity, screenshots and exact steps to reproduce
+6. Skips risky actions like deleting or paying unless you approve them
 
 ## Who it's for (optional, up to 4)
 
-- **Solo developers** who want a quick bug sweep of a staging site before release.
-- **QA engineers** who want exploratory sessions and YAML regression cases driven from their agent.
-- **Mobile developers** testing Android builds on an emulator.
-- **Teams with CI** who want exit codes that fail a build on major bugs.
+- **Solo developers and founders.** Find the obvious bugs before your users do. Try: "Explore signup on my local site and tell me what's broken."
+- **QA engineers and testers.** Hand over the repetitive exploring and keep the judgment calls. Try: "Run these five test cases on staging and report what fails."
+- **Front-end developers.** Check a change at desktop and phone size before you merge. Try: "Test the new settings page, then again with a phone-sized screen."
+- **Teams preparing a release.** Get a quick bug sweep with evidence. Try: "Smoke test the main pages of our staging site."
 
 ## Description ("About this skill", Markdown)
 
-**Manual exploratory testing is slow, and scripted tests only find what you thought to check.** QA Agent pairs your AI coding agent with qa-agent, an open-source exploratory tester that runs on your machine. It drives a real browser or Android device, tries to break forms and flows like a tester would, and records every bug with evidence.
+**Scripted tests only find what you thought to check.** QA Agent teaches your coding agent to explore a web app the way a good tester does: look at the page, try something a user might do, judge the result, and follow up on anything odd.
 
 **How it works**
 
-This skill is an instruction layer, not a second test engine. It teaches your agent to install the qa-agent CLI, configure your app, run it, and report only what the run actually produced.
+You agree on what to test. Your agent then works in short rounds. It picks a few steps, a small included script performs them in a real Chromium browser, and the agent reads the results and screenshots before choosing the next steps.
 
-**Web testing (Playwright)**
-- Exploratory runs from a charter ("try to break checkout"), with optional personas: first-time user, power user, screen reader, slow network.
-- Scripted YAML test cases in plain-language steps, plus hybrid mode that keeps exploring after each case.
-- Built-in checks: HTTP 5xx and 4xx errors, console and page errors, broken images and links, text overflow, axe-core accessibility with WCAG tags, performance, dead ends, stuck loading, no-op actions.
+**What it finds**
+- Automatic checks on every page: JavaScript errors, failed requests, broken images, missing labels, dead buttons, slow loading, sideways scrolling, and raw values such as "undefined" shown to users.
+- Problems that need judgment: wrong totals, misleading messages, cut-off text, dead ends.
 
-**Android testing (Appium + UiAutomator2)**
-- Exploration inside your app's package on an emulator or device.
-- Checks for crashes, ANRs, process deaths, missing content descriptions and slow screen transitions.
-
-**Evidence and reports**
-- A screenshot and UI tree for every step, plus network HAR and video for web runs.
-- Findings with severity, expected vs actual, repro steps and the screenshot that shows the bug, deduplicated across runs.
-- Bug, test-execution, accessibility and release-readiness reports as HTML, Markdown or PDF.
-- CI-friendly exit codes: 0 clean, 1 bugs at or above your threshold, 2 run error, 3 usage error.
+**What you get**
+- A bug report with severity, expected and actual result, exact steps, and a screenshot for each bug.
+- A steps file that replays the whole session, so you can check your fix.
 
 **Safe by default**
-- The agent asks before installing, before testing a new app, and before any run that sends screenshots to an LLM provider.
-- A host allowlist keeps the browser on your app.
-- Destructive actions (delete, pay, unsubscribe and others) are guarded and skipped in unattended runs.
-- Credentials are referenced by env-var name and redacted from logs and reports; the agent never reads your `.env`.
-- No fabricated results: the agent reports only real runs and files.
+- Your agent asks before installing anything and before testing a new app.
+- The browser stays on your site. Links to other sites are blocked.
+- Clicks that look like deleting, paying or ordering are skipped until you approve that step.
+- Test passwords come from variables you set, and are replaced with a placeholder in results.
+- The rules forbid invented results: your agent reports only what a run produced.
 
-Screenshots of the web interface show qa-agent's optional dashboard. The skill itself works through the command line.
-
-**AI optional.** Without an API key, qa-agent runs an offline heuristic explorer with deterministic checks; nothing leaves your machine. With an Anthropic or OpenRouter key it adds semantic bug judgment. On the bundled buggy demo shop, the offline explorer found 13 of 15 planted bugs in 80 steps.
+**Everything is in the package.** The instructions and the script are all readable text. The only thing it installs is Playwright, from the official Python package registry at a fixed version, together with its Chromium browser.
 
 ## Technical details (optional)
 
-- Upstream: qa-agent 0.1.0 (Python 3.11+, FastAPI, Playwright, Appium-Python-Client), open source on GitHub. The skill includes the install command.
-- Package: SKILL.md, five reference guides, and one read-only Node.js environment check (no network, no shell, no dependencies).
-- Everything runs locally. Data stays in a local SQLite database and a `runs/` folder.
-- Optional dashboard (React) for live runs and triage; not required by the skill.
+- Package: SKILL.md, four short reference guides, one Python script (about 400 lines), and requirements.txt.
+- One dependency: playwright 1.66.1 from PyPI.
+- The script starts no other programs, uses the network only through the browser, and writes only to a new results folder.
 
 ## Compatibility note
 
-Requires git and uv on your machine; uv installs Python 3.11+. Playwright Chromium is downloaded at setup (~150 MB). Android needs adb, an emulator or device, and Appium 2 with UiAutomator2. Node.js 18+ is optional, for the environment check. Works with agents that can run shell commands, such as Claude Code, Codex CLI, Cursor and Gemini CLI.
+Needs Python 3.10 or newer and about 1 GB of disk space for the Chromium browser. Works with agents that can run shell commands and read files. An agent that can view images finds more, because layout bugs show only in screenshots.
 
 ## See it in action (700+ chars recommended)
 
-> **Request:** "Explore-test the demo shop running on 127.0.0.1:8765 for 25 steps and tell me what's broken."
+> **Request:** "Explore the demo shop running on my computer and tell me what's broken. Login is in QA_USER and QA_PASSWORD."
 
-**What the agent does:** it runs `qa doctor`, then an offline run (no API key, so nothing leaves the machine):
-`uv run qa run --app ../configs/example-web.yaml --platform web --mode explore --llm heuristic --max-steps 25 --max-minutes 5 --headless --report bug:md`
+**What the agent does:** it looks at the sign-in page, writes a steps file, and runs it: sign in, open a product, add a quantity of -1, apply a coupon, save a profile with an emoji in the name.
 
-**Result** (real output from the bundled demo shop, which has planted bugs; trimmed):
+**Result** (real output from a demo shop with planted bugs; shortened):
 
 ```
-Status: completed
-Stopped: step budget reached (25)
-Steps 25 · 0.5 min · $0.00 · findings: major 7, minor 5
-Report: runs/9a3d970c1ae0/reports/bug-report-9a3d970c1ae0-20261230-074101.md
+15 steps: 5 major, 5 minor, 0 notes; 0 failed, 1 skipped, 0 not run
+  12 skipped click "Delete all items"  (risky action ("Delete"): ask the user, ...)
+  [major] Uncaught JavaScript error: Cannot read properties of undefined (reading 'length')  (step 5)
+  [major] HTTP 500: POST /api/coupon  (step 11)
+  [major] Form field has no label  (step 13)
+  [major] HTTP 500: POST /api/profile  (step 15)
+  [minor] Nothing happens when clicking "Save for later"  (step 6)
 ```
 
-**Agent's summary:**
+**From the agent's report:**
 
-12 findings in 25 steps (7 major, 5 minor), all from deterministic checks:
-
-- **[major] Server error: POST /api/profile → 500.** Saving a profile with the display name "Ana 🚀 Łódź" returns 500. Repro: sign in → Profile → type the name → Save profile. Evidence: step screenshot plus the failing request.
-- **[major] Uncaught JavaScript error:** "Cannot read properties of undefined (reading 'length')" on the product page.
-- **[major] Negative amount displayed: "-$76.00"** after typing -1 into Quantity and adding to cart.
-- **[major] Broken link:** 'Terms' → /terms.html returns 404.
-- **[major] Raw 'undefined' shown to the user:** "Error 500: undefined".
-- **[major] Accessibility:** form elements without labels; insufficient color contrast.
-- **[minor]** "Save for later" does nothing; recommendations spinner stuck for 6 s (request took 8.0 s); product name overflows its card; broken image /img/mouse-missing.png.
-
-Login steps in the report appear as `{{env:QA_DEMO_USER}}`; real credentials are never written out. The full Markdown report with screenshots is in the run folder.
+- **[major] Saving a profile fails when the name contains an emoji.** Expected: the profile is saved. Actual: the page shows "Error 500: undefined". Steps: sign in, open Profile, enter "Ana 🚀", click Save profile. Evidence: screenshot 015. Found by: automatic check.
+- **[major] The cart accepts a quantity of -1 and shows a total of -$19.00.** Expected: quantities below 1 are refused. Steps: sign in, open the Classic Tee, set Quantity to -1, add to cart, open the cart. Evidence: screenshot 011. Found by: my judgment.
+- **[minor] A long product name runs out of its card** and makes the page scroll sideways. Evidence: screenshot 004.
+- **Not done:** "Delete all items" was skipped as risky. Checkout was not tested.
 
 ## Categories (up to 3; the first decides the category page)
 
 1. Testing & Debugging
-2. Mobile Development
-3. Frontend & Web Apps
+2. Frontend & Web Apps
+
+(Remove Mobile Development: this version does not test native apps.)
 
 ## Tags / use cases
 
-exploratory-testing, qa, playwright, appium, android, web-testing, bug-reports, accessibility, e2e-testing, test-automation, regression-testing, ci
-
-Use cases: smoke test a staging site before release; find bugs in a checkout flow; accessibility audit; run YAML regression cases; explore an Android build on an emulator; generate a release-readiness report.
+exploratory-testing, qa, playwright, web-testing, bug-reports, accessibility, smoke-testing, test-cases
 
 ## Pricing
 
 Free.
 
+## Permissions
+
+- **Requires:** Python 3.10+. Remove uv, Git and Node.js.
+- **Optional:** none. Remove Android, adb, Appium and the API keys.
+- **Network:** the site you test, plus PyPI and Playwright's download server during setup.
+- **File scopes:** `qa-runs/**`, `.qa-venv/**`.
+- **Environment variables:** only `QA_...` names that a steps file mentions.
+- **Note for buyers:** The skill runs one included Python script that controls a browser. It clicks and types on the site you choose, so use a test environment.
+
 ## Limitations (optional, recommended)
 
-- Runs on your machine only. Agensi does not host browsers, devices or MCP servers.
-- iOS is not supported yet.
-- Android support is implemented and unit-tested; end-to-end use needs your own emulator or device and an Appium server.
-- Without an LLM key, only deterministic checks run (no semantic judgment).
-- Exporting to Jira, Linear and Slack is not implemented upstream; GitHub Issues export is available from the qa-agent dashboard.
-- Use only on apps you own or may test, in staging or test environments with test accounts.
+- Web only, in Chromium. No native Android or iOS apps.
+- Automatic checks catch common faults. The rest depends on your agent's judgment, so review the findings.
+- Accessibility checks are basic, not a full audit.
+- The risky-action guard recognizes English words only and cannot catch everything.
+- Logins with a CAPTCHA or a phone code are not supported.
+- Use it only on apps you own or may test, in a test environment.
 
 ## FAQ (optional)
 
-**Does it send my app's data anywhere?** Only if you configure an LLM key, in which case screenshots and UI text go to that provider. The agent asks first. Offline mode sends nothing.
+**Does it send my app's data anywhere?** The script keeps results on your computer. Your agent reads the page text and screenshots, so they reach the AI provider your agent already uses.
 
-**Will it place orders or delete things?** Destructive actions are guarded. In agent-run (unattended) mode they are skipped, not performed.
+**Will it delete things or place orders?** Clicks that look like that are skipped unless you approve the step. The guard is not perfect, so use a test environment.
 
-**Do I need to pay for anything?** The skill and qa-agent are free. An LLM key is optional and billed by its provider.
-
-**Is there an MCP server?** No. The skill drives the qa-agent command-line tool directly.
-
-## Intro for marketplace visitors
-
-Point your coding agent at a staging URL or an Android build, and it explores like a tester: clicking, typing and trying edge cases. It comes back with real bugs, screenshots and repro steps. Free and open source, and it runs on your machine.
+**Do I need an API key?** No, apart from what your agent itself needs.
 
 ## Logo and screenshots
 
-- Logo: `agensi-skill/logo.png` (512x512 PNG; editable source: `logo.svg`).
-- Screenshots, in upload order (all from real runs against the bundled demo shop):
-  1. `docs/screenshots/live-run.png`: the agent testing a page, live (optional dashboard)
-  2. `docs/screenshots/findings.png`: findings by severity (optional dashboard)
-  3. `agensi-skill/bug-report.png`: one finding from an HTML bug report, with repro steps and evidence
-  4. `docs/screenshots/scripted-results.png`: a scripted test, step by step (optional dashboard)
-  5. `docs/screenshots/test-case-editor.png`: a plain-English YAML test case (optional dashboard)
+- Logo: `agensi-skill/logo.png` (unchanged).
+- Screenshots: remove the old five and upload the three in `agensi-skill/screenshots/`, in number order. The data and pages come from one real run against a demo shop with planted bugs, laid out as cards.
+
+## Reply to the reviewer / version note
+
+Version 2.0.0 is self-contained. The clone and install steps are gone, and the skill no longer needs any outside repository. It now includes a full exploratory testing procedure and one readable Playwright script. The only dependency is playwright 1.66.1 from PyPI, pinned in requirements.txt. The listing no longer mentions Android or the dashboard.

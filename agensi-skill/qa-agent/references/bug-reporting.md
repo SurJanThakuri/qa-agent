@@ -1,54 +1,42 @@
-# Bug reporting and evidence
+# Reporting bugs
 
-Everything here comes from files and output of a real run. If there is no run id, there is nothing to report.
+Report only what comes from a run. If there is no results folder, there is nothing to report.
 
-## 1. Collect
+## Before reporting
 
-From `<qa-agent>/backend`:
+1. Reproduce each bug once with the shortest steps file that still shows it.
+2. Open the screenshot and check that it shows what you are about to write.
+3. Merge duplicates. One failed request often causes an HTTP error, a broken image and an error message; that is one bug.
+4. Decide the severity for the user, not by the script's label:
+   - **critical:** the main task is impossible, or data or money is lost
+   - **major:** a feature is broken or gives wrong results
+   - **minor:** annoying, but there is a way around it
+   - **trivial:** cosmetic
 
-```bash
-uv run qa findings list --run <run-id>                      # table: severity, title, category, source, status, run, id
-uv run qa findings list --run <run-id> --severity major+    # or minor,trivial
-uv run qa report <run-id> --type bug --format md             # writes runs/<run-id>/reports/bug-report-<run-id>-<time>.md
-```
+## Format
 
-Report types: `bug` (findings with repro steps), `execution` (scripted case results), `a11y` (accessibility audit), `release` (release readiness). Formats: `html` (self-contained), `md`, `pdf`. `--out <path>` writes elsewhere; use a path inside the user's project or the run folder.
-
-`qa run ... --report bug:md` (repeatable) writes reports automatically and prints their paths.
-
-Each finding has: title, severity (`critical`, `major`, `minor`, `trivial`), category, source (`deterministic` or `llm-judgment`), confidence, expected vs actual, URL or screen, repro steps, and evidence (screenshot path relative to the run folder, log excerpt, failing request, element).
-
-## 2. Look at the evidence
-
-- Screenshots: `<qa-agent>/runs/<run-id>/steps/NNNN.png`; the finding's step index tells you which one.
-- Network (web): `network.har`. Steps and actions: `steps.jsonl`. Video (web): `video/`.
-- Open a screenshot only if you can view images, and describe only what is visible. Never invent what a screenshot shows.
-
-## 3. Summarize for the user
-
-Lead with counts by severity, then one entry per finding, most severe first:
+Start with one line: how many bugs by severity, how many steps, and what was tested. Then one entry per bug, worst first:
 
 ```markdown
-### [major] Checkout total ignores coupon
-- Where: /cart.html (step 14)
-- Expected: total $17.10 after SAVE10
-- Actual: total stays $19.00
-- Repro: 1. Log in as the test user 2. Add product 1 to cart 3. Open /cart.html 4. Enter "SAVE10" 5. Click Apply
-- Evidence: runs/<run-id>/steps/0014.png
-- Source: llm-judgment, confidence 0.82
+### [major] Saving a profile fails when the name contains an emoji
+- Where: /profile
+- Expected: the profile is saved
+- Actual: the page shows "Error 500: undefined"
+- Steps: 1. Sign in 2. Open Profile 3. Enter "Ana 🚀" as the display name 4. Click "Save profile"
+- Evidence: qa-runs/profile-2/006.png; POST /api/profile returned 500
+- Found by: automatic check
 ```
 
-Rules:
-- Copy titles, steps and values from the report; don't reword them into something they don't say.
-- Mark `llm-judgment` findings with confidence below 0.6 as "needs human review".
-- Say how the run ended (completed, budget reached, error) and what was not covered.
-- No findings is a valid result: say "no findings in N steps", not "the app has no bugs".
-- Reports are already redacted, but check before pasting anything into a public place, and never add secret values.
+`Found by` is `automatic check` or `my judgment`. For a judgment you are unsure of, add "needs a human check".
 
-## 4. Exporting (approval required)
+End with:
 
-Sending findings to GitHub Issues is done from the dashboard or the API (`POST /api/findings/{id}/export/github`, needs `QA_AGENT_GITHUB_TOKEN` and `QA_AGENT_GITHUB_REPO` set by the user). Jira, Linear and Slack exporters are stubs that only show the payload. Never export without the user's explicit yes; it publishes their app's data.
+- steps that were skipped as risky, so the user can decide about them;
+- what was not covered;
+- where the steps files and results are.
 
-## 5. Triage
+No bugs is a valid result. Write "no bugs found in 40 steps", not "the app has no bugs".
 
-Findings start as `new`. Triage (confirm, dismiss, mark fixed) happens in the dashboard. Dismissed findings are suppressed in later runs of the same app.
+## Sharing
+
+Results can contain private data. Do not post them to an issue tracker, chat or website unless the user asks for that exact action. Check the screenshots first.
